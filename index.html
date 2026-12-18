@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>📍 Daftar Alamat</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- HALAMAN 1: LOGIN (DEFAULT) / DAFTAR ADMIN -->
+  <section id="auth-screen" class="auth-container">
+    <div class="auth-card">
+      <div class="auth-top-bar">
+        <button type="button" id="btn-toggle-auth-mode" class="btn-link-auth">
+          ✨ Daftar Admin
+        </button>
+      </div>
+
+      <h1>📍 Daftar Alamat</h1>
+      <p id="auth-subtitle" class="subtitle">
+        Masuk ke akun Admin atau Karyawan Anda
+      </p>
+
+      <form id="auth-form">
+        <input
+          type="text"
+          id="auth-username"
+          placeholder="Username"
+          required
+          autocomplete="username"
+        />
+        <input
+          type="password"
+          id="auth-password"
+          placeholder="Password"
+          required
+          autocomplete="current-password"
+        />
+        <button type="submit" id="auth-submit-btn" class="btn-primary">
+          🔐 Masuk
+        </button>
+      </form>
+
+      <p id="auth-message" class="message-text"></p>
+    </div>
+  </section>
+
+  <!-- HALAMAN 2: APLIKASI UTAMA -->
+  <div id="app-screen" class="app-layout hidden">
+    <!-- Backdrop untuk menutup sidebar saat disentuh di luar -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <!-- Sidebar Interaktif (Swipe + Tap Outside) -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Utama">
+      <div>
+        <div class="sidebar-header">
+          <div class="sidebar-title-row">
+            <h2>📍 Daftar Alamat</h2>
+            <button type="button" id="btn-close-sidebar" class="btn-icon-light" aria-label="Tutup menu">✕</button>
+          </div>
+          <div class="user-meta">
+            <span id="user-display" class="user-badge">@user</span>
+            <span id="role-badge" class="role-badge">role</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-item active" data-view="home">🏠 Home</button>
+          <button type="button" class="nav-item" data-view="backup">💾 Backup / Restore</button>
+          <button type="button" class="nav-item hidden" id="nav-users" data-view="users">👥 Kelola Karyawan</button>
+        </nav>
+      </div>
+
+      <button type="button" id="btn-logout" class="btn-logout">🚪 Keluar</button>
+    </aside>
+
+    <!-- Konten Utama -->
+    <main class="main-content">
+      <header class="topbar">
+        <button type="button" id="btn-toggle-sidebar" class="btn-icon" aria-label="Buka menu">☰</button>
+        <h2 id="page-title">🏠 Home</h2>
+      </header>
+
+      <!-- Banner Mode Offline (Read-Only) -->
+      <div id="offline-banner" class="offline-banner hidden" role="status">
+        📡 Mode Offline — Hanya Lihat (data dari cache terakhir)
+      </div>
+
+      <!-- VIEW: HOME (Langsung tampilkan seluruh alamat A-Z + Search) -->
+      <section id="view-home" class="view-section">
+        <div class="search-box">
+          <input
+            type="text"
+            id="search-input"
+            placeholder="🔍 Cari nama, #tag daerah, atau alamat (min. 3 huruf)..."
+          />
+          <button type="button" id="btn-clear-search" class="hidden" aria-label="Hapus pencarian">✕</button>
+        </div>
+        <p id="search-hint" class="hint-text">
+          Ketik minimal 3 huruf untuk memfilter. Di bawah ini tampil seluruh alamat.
+        </p>
+
+        <div id="address-list" class="card-grid"></div>
+      </section>
+
+      <!-- VIEW: BACKUP / RESTORE (Per Workspace, Mode Timpa) -->
+      <section id="view-backup" class="view-section hidden">
+        <div class="panel-grid">
+          <div class="panel-card">
+            <h3>📥 Unduh Backup (.json)</h3>
+            <p class="panel-desc">
+              Simpan salinan daftar alamat tim Anda ke perangkat. Data akun/password tidak ikut diekspor.
+            </p>
+            <button type="button" id="btn-download-backup" class="btn-primary">
+              ⬇️ Download Backup
+            </button>
+          </div>
+
+          <div class="panel-card">
+            <h3>📤 Restore Backup (Mode Timpa)</h3>
+            <p class="panel-desc warning-text">
+              Perhatian: Restore akan <strong>menghapus dan menimpa</strong> seluruh data alamat tim saat ini.
+            </p>
+            <input type="file" id="restore-file-input" accept=".json,application/json" class="file-input" />
+            <button type="button" id="btn-restore-backup" class="btn-danger-solid">
+              ⚠️ Upload &amp; Timpa Data
+            </button>
+          </div>
+        </div>
+        <p id="backup-status" class="status-text"></p>
+      </section>
+
+      <!-- VIEW: KELOLA KARYAWAN & ADMIN TURUNAN (Khusus Admin) -->
+      <section id="view-users" class="view-section hidden">
+        <div class="section-toolbar">
+          <p class="panel-desc">
+            Kelola akun Admin &amp; Karyawan dalam tim yang sama. Admin yang dibuat di sini akan berbagi karyawan &amp; alamat yang sama.
+          </p>
+          <button type="button" id="btn-open-add-user" class="btn-primary btn-compact">
+            ➕ Tambah Akun
+          </button>
+        </div>
+        <div id="users-list" class="card-grid"></div>
+      </section>
+    </main>
+
+    <!-- Tombol "+" Mengambang (FAB) -->
+    <button type="button" id="btn-fab-add" class="fab" title="Tambah Alamat Baru" aria-label="Tambah Alamat Baru">+</button>
+  </div>
+
+  <!-- MODAL FORM TAMBAH / EDIT ALAMAT -->
+  <div id="address-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">📝 Tambah Alamat</h3>
+        <button type="button" id="btn-close-modal" class="btn-icon" aria-label="Tutup modal">✕</button>
+      </div>
+      <form id="address-form">
+        <input type="hidden" id="addr-id" />
+
+        <label for="addr-nama">1. Nama Lengkap</label>
+        <input type="text" id="addr-nama" placeholder="Tatang Sutarman" required />
+
+        <label for="addr-phone">2. Nomor Telepon (08...)</label>
+        <input type="tel" id="addr-phone" placeholder="08987654321" required />
+
+        <label for="addr-tag">3. Tag Daerah</label>
+        <input type="text" id="addr-tag" placeholder="#Gria" />
+
+        <label for="addr-full">4. Alamat Lengkap</label>
+        <textarea id="addr-full" rows="3" placeholder="Jl. Merdeka No. 10..." required></textarea>
+
+        <label for="addr-maps">5. Link Google Maps</label>
+        <input type="url" id="addr-maps" placeholder="https://maps.google.com/..." />
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-modal" class="btn-secondary">Batal</button>
+          <button type="submit" class="btn-primary">💾 Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS (Batal / Hapus) -->
+  <div id="confirm-delete-modal" class="modal-overlay hidden">
+    <div class="modal-card modal-confirm">
+      <div class="modal-header">
+        <h3>🗑️ Konfirmasi Hapus</h3>
+      </div>
+      <p id="confirm-delete-text" class="panel-desc">
+        Yakin ingin menghapus data ini?
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-delete" class="btn-secondary">Batal</button>
+        <button type="button" id="btn-confirm-delete" class="btn-danger-compact">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT USER (KHUSUS ADMIN) -->
+  <div id="user-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="user-modal-title">👤 Tambah Akun</h3>
+        <button type="button" id="btn-close-user-modal" class="btn-icon" aria-label="Tutup modal">✕</button>
+      </div>
+      <form id="user-form">
+        <input type="hidden" id="user-id" />
+
+        <label for="user-username">Username</label>
+        <input type="text" id="user-username" placeholder="Contoh: karyawan1" required />
+
+        <label for="user-password">Password <span id="user-pw-hint" class="inline-hint"></span></label>
+        <input type="password" id="user-password" placeholder="Masukkan password" />
+
+        <label for="user-role">Role</label>
+        <select id="user-role" class="select-input">
+          <option value="karyawan">karyawan</option>
+          <option value="admin">admin (tim yang sama)</option>
+        </select>
+
+        <p id="user-modal-error" class="message-text"></p>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-user-modal" class="btn-secondary">Batal</button>
+          <button type="submit" class="btn-primary">💾 Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
