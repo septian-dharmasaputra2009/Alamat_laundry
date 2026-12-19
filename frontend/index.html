@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#2563eb" />
   <meta name="description" content="Direktori alamat bersama untuk tim, dengan dukungan penggunaan offline." />
-  <title>馃搷 Daftar Alamat</title>
+  <title>Daftar Alamat</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -17,7 +17,7 @@
   <section id="auth-screen" class="auth-container" aria-labelledby="auth-title">
     <div class="auth-card">
       <header class="auth-header">
-        <div class="app-brand-mark" aria-hidden="true">馃搷</div>
+        <div class="app-brand-mark" aria-hidden="true"></div>
         <p class="eyebrow">DIREKTORI TIM</p>
         <h1 id="auth-title">Daftar Alamat</h1>
         <p id="auth-subtitle" class="subtitle">
@@ -27,16 +27,16 @@
 
       <div class="auth-mode-switch" aria-label="Pilihan autentikasi">
         <button type="button" id="btn-auth-login" class="auth-tab active" aria-pressed="true">
-          馃攽 Masuk
+         🔑 Masuk
         </button>
         <button type="button" id="btn-toggle-auth-mode" class="auth-tab" aria-pressed="false">
-          馃摑 Daftar Admin
+         📝 Daftar Admin
         </button>
       </div>
 
       <form id="auth-form" class="auth-form" autocomplete="on">
         <div class="form-field">
-          <label for="auth-username">馃懁 Username</label>
+          <label for="auth-username">👤 Username</label>
           <input
             type="text"
             id="auth-username"
@@ -50,7 +50,7 @@
         </div>
 
         <div class="form-field">
-          <label for="auth-password">馃敀 Password</label>
+          <label for="auth-password"> 🔒 Password</label>
           <input
             type="password"
             id="auth-password"
@@ -62,14 +62,14 @@
         </div>
 
         <button type="submit" id="auth-submit-btn" class="btn-primary btn-full">
-          馃殌 Masuk ke Aplikasi
+          🚀 Masuk ke Aplikasi
         </button>
       </form>
 
       <div class="auth-divider"><span>atau</span></div>
 
       <button type="button" id="btn-guest-login" class="btn-guest btn-full">
-        <span aria-hidden="true">馃檵</span>
+        <span aria-hidden="true">🙋</span>
         Lanjut sebagai Guest
       </button>
       <p class="guest-note">
@@ -79,7 +79,7 @@
       <p id="auth-message" class="message-text" role="status" aria-live="polite"></p>
       <footer class="auth-footer">
         <span class="connection-indicator" id="auth-connection-indicator" aria-hidden="true"></span>
-        <span id="auth-connection-text">Memeriksa koneksi鈥�</span>
+        <span id="auth-connection-text">Memeriksa koneksi. . . </span>
       </footer>
     </div>
   </section>
@@ -94,13 +94,13 @@
       <div class="sidebar-main">
         <div class="sidebar-header">
           <div class="sidebar-brand-row">
-            <div class="sidebar-brand-icon" aria-hidden="true">馃搷</div>
+            <div class="sidebar-brand-icon" aria-hidden="true"></div>
             <div class="sidebar-brand-copy">
               <h2>Daftar Alamat</h2>
               <p>Direktori offline</p>
             </div>
             <button type="button" id="btn-close-sidebar" class="btn-icon-light sidebar-close" aria-label="Tutup menu">
-              鉁�
+              ✕
             </button>
           </div>
 
@@ -108,21 +108,21 @@
             <span id="user-display" class="user-badge">@guest</span>
             <span id="role-badge" class="role-badge">Guest</span>
           </div>
-          <p id="workspace-display" class="workspace-caption">馃捑 Penyimpanan perangkat ini</p>
+          <p id="workspace-display" class="workspace-caption">💾 Penyimpanan perangkat ini</p>
         </div>
 
         <nav class="sidebar-nav" aria-label="Menu aplikasi">
           <p class="nav-heading">MENU</p>
           <button type="button" class="nav-item active" data-view="home" aria-current="page">
-            <span class="nav-icon" aria-hidden="true">馃彔</span>
+            <span class="nav-icon" aria-hidden="true">🏠</span>
             <span>Daftar Alamat</span>
           </button>
           <button type="button" class="nav-item" data-view="backup">
-            <span class="nav-icon" aria-hidden="true">馃捑</span>
+            <span class="nav-icon" aria-hidden="true">💾</span>
             <span>Backup &amp; Restore</span>
           </button>
           <button type="button" class="nav-item hidden" id="nav-users" data-view="users">
-            <span class="nav-icon" aria-hidden="true">馃懃</span>
+            <span class="nav-icon" aria-hidden="true">👥</span>
             <span>Kelola Akun</span>
           </button>
         </nav>
@@ -134,10 +134,10 @@
           <span id="sidebar-sync-text">Data lokal</span>
         </div>
         <button type="button" id="btn-logout" class="btn-logout">
-          <span aria-hidden="true">馃毆</span>
+          <span aria-hidden="true">🚪</span>
           <span id="logout-label">Keluar</span>
         </button>
-        <p class="app-version">Daftar Alamat 路 Versi 2.1</p>
+        <p class="app-version">Buatan Septian • V. 1.0</p>
       </div>
     </aside>
 
@@ -145,11 +145,11 @@
       <header class="topbar">
         <div class="topbar-leading">
           <button type="button" id="btn-toggle-sidebar" class="btn-icon" aria-label="Buka menu navigasi">
-            鈽�
+            ☰
           </button>
           <div class="topbar-title-wrap">
             <p class="topbar-eyebrow">WORKSPACE</p>
-            <h1 id="page-title">馃彔 Daftar Alamat</h1>
+            <h1 id="page-title">🏠 Daftar Alamat</h1>
           </div>
         </div>
         <div class="topbar-actions">
@@ -161,7 +161,7 @@
       </header>
 
       <div id="offline-banner" class="offline-banner hidden" role="status" aria-live="polite">
-        <span aria-hidden="true">馃摗</span>
+        <span aria-hidden="true">📡</span>
         <div>
           <strong>Anda sedang offline</strong>
           <p>Perubahan tetap tersimpan aman di perangkat ini.</p>
@@ -186,30 +186,30 @@
 
         <div class="search-toolbar">
           <div class="search-box">
-            <span class="search-icon" aria-hidden="true">馃攳</span>
+            <span class="search-icon" aria-hidden="true">🔍</span>
             <label class="sr-only" for="search-input">Cari alamat</label>
             <input
               type="search"
               id="search-input"
-              placeholder="Cari nama, #tag, nomor, atau alamat鈥�"
+              placeholder="Cari nama, #tag, nomor, atau alamat"
               autocomplete="off"
             />
             <button type="button" id="btn-clear-search" class="btn-clear-search hidden" aria-label="Hapus pencarian">
-              鉁�
+              ✕
             </button>
           </div>
           <button type="button" id="btn-sort-address" class="btn-secondary btn-sort" aria-label="Urutkan daftar alamat">
-            鈫曪笍 <span id="sort-label">A鈥揨</span>
+            <span id="sort-label">A-Z</span>
           </button>
         </div>
         <p id="search-hint" class="hint-text">
-          Daftar alamat diurutkan berdasarkan nama (A鈥揨).
+          Daftar alamat diurutkan berdasarkan nama (A-Z).
         </p>
 
         <div id="address-list" class="card-grid" aria-live="polite" aria-busy="false"></div>
 
         <div id="address-empty-state" class="empty-state hidden">
-          <div class="empty-state-icon" aria-hidden="true">馃摥</div>
+          <div class="empty-state-icon" aria-hidden="true">📭</div>
           <h3>Belum ada alamat</h3>
           <p>Tambahkan alamat pertama kamu atau impor dari file backup JSON.</p>
           <button type="button" id="btn-empty-add" class="btn-primary">+ Tambah Alamat</button>
@@ -221,7 +221,7 @@
         <div class="page-intro">
           <div>
             <p class="section-kicker">PERTUKARAN DATA</p>
-            <h2 id="backup-heading">馃捑 Backup &amp; Restore</h2>
+            <h2 id="backup-heading">💾 Backup &amp; Restore</h2>
             <p class="section-description">
               Ekspor salinan data atau gabungkan data dari anggota lain ke workspace ini.
             </p>
@@ -229,13 +229,13 @@
         </div>
 
         <div class="notice notice-info" role="note">
-          <span class="notice-icon" aria-hidden="true">鈩癸笍</span>
+          <span class="notice-icon" aria-hidden="true">ℹ️</span>
           <p><strong>Restore menggunakan Merge.</strong> Data yang sudah ada tidak akan dihapus. Identitas alamat dicocokkan berdasarkan nomor telepon yang telah dinormalisasi.</p>
         </div>
 
         <div class="panel-grid">
           <article class="panel-card">
-            <div class="panel-icon" aria-hidden="true">猬囷笍</div>
+            <div class="panel-icon" aria-hidden="true">⬇️</div>
             <p class="section-kicker">EKSPOR</p>
             <h3>Unduh Backup</h3>
             <p class="panel-desc">
@@ -246,34 +246,34 @@
               <strong>JSON</strong>
             </div>
             <button type="button" id="btn-download-backup" class="btn-primary btn-full">
-              馃摜 Unduh Backup
+              📥 Unduh Backup
             </button>
           </article>
 
           <article class="panel-card">
-            <div class="panel-icon" aria-hidden="true">猬嗭笍</div>
+            <div class="panel-icon" aria-hidden="true">📤</div>
             <p class="section-kicker">IMPOR</p>
             <h3>Gabungkan Backup</h3>
             <p class="panel-desc">
               Pilih file backup milik Guest atau anggota lain. Data baru akan ditambahkan tanpa menimpa data utama yang sudah ada.
             </p>
-            <label for="restore-file-input" class="file-picker-label">馃搨 Pilih file backup (.json)</label>
+            <label for="restore-file-input" class="file-picker-label">💾 Pilih file backup (.json)</label>
             <input type="file" id="restore-file-input" accept=".json,application/json" class="file-input" />
             <p id="restore-file-name" class="selected-file-name">Belum ada file dipilih</p>
             <button type="button" id="btn-restore-backup" class="btn-primary btn-full" disabled>
-              馃攧 Periksa &amp; Gabungkan Data
+              🔄 Periksa &amp; Gabungkan Data
             </button>
           </article>
         </div>
 
         <div class="notice notice-warning" role="note">
-          <span class="notice-icon" aria-hidden="true">鈿狅笍</span>
+          <span class="notice-icon" aria-hidden="true">⚠️</span>
           <p>Pastikan file backup berasal dari aplikasi Daftar Alamat. Data akun dan password tidak disertakan.</p>
         </div>
         <p id="backup-status" class="status-text" role="status" aria-live="polite"></p>
 
         <section class="subsection" aria-labelledby="backup-rules-heading">
-          <h3 id="backup-rules-heading">馃搵 Aturan penggabungan</h3>
+          <h3 id="backup-rules-heading">📋 Aturan penggabungan</h3>
           <ul class="plain-list">
             <li>Nomor yang belum ada akan ditambahkan sebagai identitas baru.</li>
             <li>Nomor yang sudah ada tidak membuat kartu duplikat.</li>
@@ -288,7 +288,7 @@
         <div class="page-intro page-intro-actions">
           <div>
             <p class="section-kicker">WORKSPACE</p>
-            <h2 id="users-heading">馃懃 Kelola Akun</h2>
+            <h2 id="users-heading">👥 Kelola Akun</h2>
             <p class="section-description">
               Fitur ini tersedia saat aplikasi terhubung ke backend.
             </p>
@@ -316,16 +316,16 @@
       <header class="modal-header">
         <div>
           <p class="section-kicker">DIREKTORI</p>
-          <h2 id="modal-title">馃摑 Tambah Alamat</h2>
+          <h2 id="modal-title">Tambah Alamat</h2>
         </div>
-        <button type="button" id="btn-close-modal" class="btn-icon" aria-label="Tutup formulir">鉁�</button>
+        <button type="button" id="btn-close-modal" class="btn-icon" aria-label="Tutup formulir">✕</button>
       </header>
 
       <form id="address-form">
         <input type="hidden" id="addr-id" />
 
         <fieldset class="form-section" id="main-address-fields">
-          <legend>馃彔 Identitas alamat bersama</legend>
+          <legend>Identitas alamat bersama</legend>
           <p class="form-section-description">Informasi utama sebagai referensi utama alamat.</p>
 
           <div class="form-field">
@@ -356,24 +356,24 @@
         </fieldset>
 
         <fieldset class="form-section" id="personal-address-fields">
-          <legend>馃棐锔� Detail pribadi</legend>
+          <legend>Detail pribadi</legend>
           <p class="form-section-description">Informasi tambahan khusus untuk akun ini.</p>
 
           <div class="form-field">
             <label for="addr-personal-full">Detail alamat versi saya</label>
-            <textarea id="addr-personal-full" name="alamat_pribadi" rows="2" placeholder="Contoh: masuk gang samping toko, pagar biru鈥�"></textarea>
+            <textarea id="addr-personal-full" name="alamat_pribadi" rows="2" placeholder="Contoh: masuk gang samping toko, pagar biru"></textarea>
           </div>
 
           <div class="form-field">
             <label for="addr-personal-note">Catatan pribadi</label>
-            <textarea id="addr-personal-note" name="catatan_pribadi" rows="2" placeholder="Catatan kunjungan atau patokan tambahan鈥�"></textarea>
+            <textarea id="addr-personal-note" name="catatan_pribadi" rows="2" placeholder="Catatan kunjungan atau patokan tambahan"></textarea>
           </div>
         </fieldset>
 
         <p id="address-form-message" class="message-text" role="status" aria-live="polite"></p>
         <footer class="modal-actions">
           <button type="button" id="btn-cancel-modal" class="btn-secondary">Batal</button>
-          <button type="submit" id="btn-save-address" class="btn-primary">馃捑 Simpan</button>
+          <button type="submit" id="btn-save-address" class="btn-primary">💾 Simpan</button>
         </footer>
       </form>
     </section>
@@ -388,27 +388,27 @@
           <h2 id="detail-name">Nama Kontak</h2>
           <span id="detail-tag" class="tag-chip">Daerah</span>
         </div>
-        <button type="button" id="btn-close-detail" class="btn-icon" aria-label="Tutup detail">鉁�</button>
+        <button type="button" id="btn-close-detail" class="btn-icon" aria-label="Tutup detail">✕</button>
       </header>
 
       <div class="detail-content">
         <section class="detail-group">
-          <h3>馃摓 Nomor telepon</h3>
+          <h3>Nomor telepon</h3>
           <a id="detail-phone-link" class="detail-value detail-link" href="#" target="_blank" rel="noopener noreferrer">
             <span id="detail-phone">628xxxxxxxxxx</span>
-            <span aria-hidden="true">鈫�</span>
+            <span aria-hidden="true">📞</span>
           </a>
           <small>Klik nomor untuk membuka WhatsApp.</small>
         </section>
 
         <section class="detail-group">
-          <h3>馃彔 Alamat utama</h3>
+          <h3>Alamat utama</h3>
           <p id="detail-main-address" class="detail-value">Belum ada alamat utama.</p>
-          <a id="detail-maps-link" class="detail-link hidden" href="#" target="_blank" rel="noopener noreferrer">馃椇锔� Buka di Google Maps 鈫�</a>
+          <a id="detail-maps-link" class="detail-link hidden" href="#" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a>
         </section>
 
         <section class="detail-group">
-          <h3>馃棐锔� Detail pribadi saya</h3>
+          <h3>Detail pribadi saya</h3>
           <p id="detail-personal-address" class="detail-value">Belum ada detail pribadi.</p>
           <p id="detail-personal-note" class="detail-note"></p>
         </section>
@@ -420,9 +420,9 @@
       </div>
 
       <footer class="modal-actions detail-actions">
-        <button type="button" id="btn-detail-delete" class="btn-danger-outline">馃棏锔� Hapus</button>
+        <button type="button" id="btn-detail-delete" class="btn-danger-outline">🗑 Hapus</button>
         <span class="modal-actions-spacer"></span>
-        <button type="button" id="btn-detail-edit" class="btn-primary">鉁忥笍 Edit data</button>
+        <button type="button" id="btn-detail-edit" class="btn-primary">📝 Edit data</button>
       </footer>
     </section>
   </div>
@@ -433,16 +433,16 @@
       <header class="modal-header">
         <div>
           <p class="section-kicker">KONFIRMASI</p>
-          <h2 id="delete-heading">馃棏锔� Hapus alamat?</h2>
+          <h2 id="delete-heading">🗑 Hapus alamat?</h2>
         </div>
-        <button type="button" id="btn-close-delete" class="btn-icon" aria-label="Tutup konfirmasi">鉁�</button>
+        <button type="button" id="btn-close-delete" class="btn-icon" aria-label="Tutup konfirmasi">✕</button>
       </header>
       <p id="confirm-delete-text" class="panel-desc">
         Alamat akan dihapus dari tampilan Anda.
       </p>
       <footer class="modal-actions">
         <button type="button" id="btn-cancel-delete" class="btn-secondary">Batal</button>
-        <button type="button" id="btn-confirm-delete" class="btn-danger-compact">馃棏锔� Hapus</button>
+        <button type="button" id="btn-confirm-delete" class="btn-danger-compact">🗑 Hapus</button>
       </footer>
     </section>
   </div>
@@ -453,15 +453,15 @@
       <header class="modal-header">
         <div>
           <p class="section-kicker">IMPOR DATA</p>
-          <h2 id="restore-confirm-heading">馃攧 Gabungkan backup?</h2>
+          <h2 id="restore-confirm-heading">⚠️ Gabungkan backup?</h2>
         </div>
-        <button type="button" id="btn-close-restore-confirm" class="btn-icon" aria-label="Tutup konfirmasi">鉁�</button>
+        <button type="button" id="btn-close-restore-confirm" class="btn-icon" aria-label="Tutup konfirmasi">✕</button>
       </header>
       <p id="restore-confirm-text" class="panel-desc">Data dari file akan diperiksa dan digabungkan ke penyimpanan lokal.</p>
       <div id="restore-preview" class="restore-preview hidden"></div>
       <footer class="modal-actions">
         <button type="button" id="btn-cancel-restore" class="btn-secondary">Batal</button>
-        <button type="button" id="btn-confirm-restore" class="btn-primary">鉁� Ya, Gabungkan</button>
+        <button type="button" id="btn-confirm-restore" class="btn-primary">⚠️ Ya, Gabungkan</button>
       </footer>
     </section>
   </div>
