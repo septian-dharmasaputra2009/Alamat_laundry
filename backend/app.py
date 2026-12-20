@@ -51,10 +51,12 @@ def valid_phone(phone_key: str) -> bool:
 
 @lru_cache(maxsize=1)
 def get_db():
-    if not MONGODB_URI:
+    uri = os.environ.get("MONGODB_URI", "").strip() or MONGODB_URI
+    db_name = os.environ.get("MONGODB_DB_NAME", "").strip() or MONGODB_DB_NAME
+    if not uri:
         raise RuntimeError("MONGODB_URI belum diatur pada environment variable.")
-    client = MongoClient(MONGODB_URI, serverSelectionTimeoutMS=5000)
-    db = client[MONGODB_DB_NAME]
+    client = MongoClient(uri, serverSelectionTimeoutMS=5000)
+    db = client[db_name]
 
     # Index untuk memastikan keunikan dan performa query
     db.workspaces.create_index([("id", ASCENDING)], unique=True)
