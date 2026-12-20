@@ -1,19 +1,19 @@
 import os
 import re
-import sqlite3
 import uuid
 from datetime import datetime, timezone
-from functools import wraps
+from functools import lru_cache, wraps
 
 from flask import Flask, g, jsonify, request
 from flask_cors import CORS
+from pymongo import ASCENDING, DESCENDING, MongoClient
 from werkzeug.security import check_password_hash, generate_password_hash
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.environ.get("DA_DB_PATH", os.path.join(BASE_DIR, "daftar_alamat.db"))
 
 app = Flask(__name__)
 CORS(app)
+
+MONGODB_URI = os.environ.get("MONGODB_URI", "")
+MONGODB_DB_NAME = os.environ.get("MONGODB_DB_NAME", "daftar_alamat")
 
 
 def now_iso() -> str:
@@ -49,99 +49,35 @@ def valid_phone(phone_key: str) -> bool:
     return bool(re.fullmatch(r"62[0-9]{8,13}", phone_key or ""))
 
 
-def get_db() -> sqlite3.Connection:
-    if "db" not in g:
-        conn = sqlite3.connect(DB_PATH)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON;")
-        g.db = conn
-    return g.db
+@lru_cache(maxsize=1)
+def get_db():
+    if not MONGODB_URI:
+        raise RuntimeError("MONGODB_URI belum diatur pada environment variable.")
+    client = MongoClient(MONGODB_URI, serverSelectionTimeoutMS=5000)
+    db = client[MONGODB_DB_NAME]
 
-
-@app.teardown_appcontext
-def close_db(exception=None):
-    conn = g.pop("db", None)
-    if conn is not None:
-        conn.close()
-
-
-def _column_exists(conn: sqlite3.Connection, table: str, column: str) -> bool:
-    rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
-    return any(r[1] == column for r in rows)
-
-
-def init_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS workspaces (
-            id TEXT PRIMARY KEY,
-            name TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS users (
-            id TEXT PRIMARY KEY,
-            workspace_id TEXT NOT NULL,
-            username TEXT NOT NULL,
-            password_hash TEXT NOT NULL,
-            role TEXT NOT NULL CHECK(role IN ('admin', 'karyawan')),
-            is_active INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT NOT NULL,
-            UNIQUE(workspace_id, username),
-            FOREIGN KEY(workspace_id) REFERENCES workspaces(id)
-        );
-
-        CREATE TABLE IF NOT EXISTS sessions (
-            token TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL,
-            workspace_id TEXT NOT NULL,
-            role TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            FOREIGN KEY(user_id) REFERENCES users(id)
-        );
-
-        CREATE TABLE IF NOT EXISTS addresses (
-            id TEXT PRIMARY KEY,
-            workspace_id TEXT NOT NULL,
-            phone_key TEXT NOT NULL,
-            phone_original TEXT NOT NULL,
-            nama TEXT NOT NULL,
-            tag_daerah TEXT DEFAULT '',
-            alamat_lengkap TEXT NOT NULL,
-            link_maps TEXT DEFAULT '',
-            created_by TEXT,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            deleted_at TEXT,
-            UNIQUE(workspace_id, phone_key)
-        );
-
-        CREATE TABLE IF NOT EXISTS personal_details (
-            key TEXT PRIMARY KEY,
-            workspace_id TEXT NOT NULL,
-            user_id TEXT NOT NULL,
-            address_id TEXT NOT NULL,
-            alamat_pribadi TEXT DEFAULT '',
-            catatan_pribadi TEXT DEFAULT '',
-            updated_at TEXT NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS user_hidden_addresses (
-            workspace_id TEXT NOT NULL,
-            user_id TEXT NOT NULL,
-            address_id TEXT NOT NULL,
-            hidden_at TEXT NOT NULL,
-            PRIMARY KEY (workspace_id, user_id, address_id)
-        );
-        """
+    # Index untuk memastikan keunikan dan performa query
+    db.workspaces.create_index([("id", ASCENDING)], unique=True)
+    db.users.create_index([("id", ASCENDING)], unique=True)
+    db.users.create_index([("username", ASCENDING)], unique=True)
+    db.users.create_index([("workspace_id", ASCENDING), ("username", ASCENDING)], unique=True)
+    db.sessions.create_index([("token", ASCENDING)], unique=True)
+    db.addresses.create_index([("id", ASCENDING)], unique=True)
+    db.addresses.create_index([("workspace_id", ASCENDING), ("phone_key", ASCENDING)], unique=True)
+    db.personal_details.create_index([("key", ASCENDING)], unique=True)
+    db.user_hidden_addresses.create_index(
+        [("workspace_id", ASCENDING), ("user_id", ASCENDING), ("address_id", ASCENDING)],
+        unique=True,
     )
+    return db
 
-    if not _column_exists(conn, "users", "is_active"):
-        conn.execute("ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1")
 
-    conn.commit()
-    conn.close()
+def clean_doc(doc):
+    if not doc:
+        return None
+    d = dict(doc)
+    d.pop("_id", None)
+    return d
 
 
 def auth_required(roles=None):
@@ -153,26 +89,29 @@ def auth_required(roles=None):
             if not token:
                 return jsonify({"error": "Token autentikasi diperlukan."}), 401
 
-            row = get_db().execute(
-                """
-                SELECT s.token, s.user_id, s.workspace_id, s.role, u.username, u.is_active
-                FROM sessions s
-                JOIN users u ON u.id = s.user_id
-                WHERE s.token = ?
-                """,
-                (token,),
-            ).fetchone()
-
-            if not row:
+            db = get_db()
+            sess = db.sessions.find_one({"token": token})
+            if not sess:
                 return jsonify({"error": "Sesi tidak valid atau sudah berakhir."}), 401
 
-            if not row["is_active"]:
+            user = db.users.find_one({"id": sess["user_id"]})
+            if not user:
+                return jsonify({"error": "Sesi tidak valid atau sudah berakhir."}), 401
+
+            if not user.get("is_active", 1):
                 return jsonify({"error": "Akun Anda sedang dibekukan oleh Admin.", "code": "ACCOUNT_FROZEN"}), 403
 
-            if roles and row["role"] not in roles:
+            if roles and user["role"] not in roles:
                 return jsonify({"error": "Akses ditolak untuk peran ini."}), 403
 
-            g.auth = dict(row)
+            g.auth = {
+                "token": sess["token"],
+                "user_id": user["id"],
+                "workspace_id": user["workspace_id"],
+                "role": user["role"],
+                "username": user["username"],
+                "is_active": int(user.get("is_active", 1)),
+            }
             return fn(*args, **kwargs)
 
         return wrapper
@@ -182,7 +121,12 @@ def auth_required(roles=None):
 
 @app.get("/api/health")
 def health():
-    return jsonify({"status": "ok", "mode": "offline-sqlite"})
+    try:
+        db = get_db()
+        db.command("ping")
+        return jsonify({"status": "ok", "mode": "mongodb-vercel"})
+    except Exception as e:
+        return jsonify({"status": "error", "mode": "mongodb-vercel", "detail": str(e)}), 500
 
 
 @app.get("/api/auth/me")
@@ -211,9 +155,8 @@ def register_admin():
     if len(username) < 3 or len(password) < 4:
         return jsonify({"error": "Username minimal 3 karakter dan password minimal 4 karakter."}), 400
 
-    conn = get_db()
-    exists = conn.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone()
-    if exists:
+    db = get_db()
+    if db.users.find_one({"username": username}):
         return jsonify({"error": "Username sudah digunakan."}), 409
 
     ws_id = "ws-" + uuid.uuid4().hex[:12]
@@ -221,22 +164,27 @@ def register_admin():
     token = uuid.uuid4().hex
     ts = now_iso()
 
-    conn.execute(
-        "INSERT INTO workspaces (id, name, created_at) VALUES (?, ?, ?)",
-        (ws_id, workspace_name, ts),
+    db.workspaces.insert_one({"id": ws_id, "name": workspace_name, "created_at": ts})
+    db.users.insert_one(
+        {
+            "id": user_id,
+            "workspace_id": ws_id,
+            "username": username,
+            "password_hash": generate_password_hash(password),
+            "role": "admin",
+            "is_active": 1,
+            "created_at": ts,
+        }
     )
-    conn.execute(
-        """
-        INSERT INTO users (id, workspace_id, username, password_hash, role, is_active, created_at)
-        VALUES (?, ?, ?, ?, 'admin', 1, ?)
-        """,
-        (user_id, ws_id, username, generate_password_hash(password), ts),
+    db.sessions.insert_one(
+        {
+            "token": token,
+            "user_id": user_id,
+            "workspace_id": ws_id,
+            "role": "admin",
+            "created_at": ts,
+        }
     )
-    conn.execute(
-        "INSERT INTO sessions (token, user_id, workspace_id, role, created_at) VALUES (?, ?, ?, 'admin', ?)",
-        (token, user_id, ws_id, ts),
-    )
-    conn.commit()
 
     return jsonify(
         {
@@ -258,20 +206,24 @@ def login():
     username = (payload.get("username") or "").strip().lower()
     password = payload.get("password") or ""
 
-    user = get_db().execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    db = get_db()
+    user = db.users.find_one({"username": username})
     if not user or not check_password_hash(user["password_hash"], password):
         return jsonify({"error": "Username atau password salah."}), 401
 
-    if not user["is_active"]:
+    if not user.get("is_active", 1):
         return jsonify({"error": "Akun Anda sedang dibekukan oleh Admin.", "code": "ACCOUNT_FROZEN"}), 403
 
     token = uuid.uuid4().hex
-    conn = get_db()
-    conn.execute(
-        "INSERT INTO sessions (token, user_id, workspace_id, role, created_at) VALUES (?, ?, ?, ?, ?)",
-        (token, user["id"], user["workspace_id"], user["role"], now_iso()),
+    db.sessions.insert_one(
+        {
+            "token": token,
+            "user_id": user["id"],
+            "workspace_id": user["workspace_id"],
+            "role": user["role"],
+            "created_at": now_iso(),
+        }
     )
-    conn.commit()
 
     return jsonify(
         {
@@ -281,7 +233,7 @@ def login():
                 "username": user["username"],
                 "role": user["role"],
                 "workspace_id": user["workspace_id"],
-                "is_active": bool(user["is_active"]),
+                "is_active": bool(user.get("is_active", 1)),
             },
         }
     )
@@ -290,11 +242,12 @@ def login():
 @app.get("/api/users")
 @auth_required(roles={"admin"})
 def list_users():
-    rows = get_db().execute(
-        "SELECT id, username, role, is_active, workspace_id, created_at FROM users WHERE workspace_id = ? ORDER BY username",
-        (g.auth["workspace_id"],),
-    ).fetchall()
-    return jsonify({"users": [dict(r) for r in rows]})
+    db = get_db()
+    rows = db.users.find(
+        {"workspace_id": g.auth["workspace_id"]},
+        {"_id": 0, "id": 1, "username": 1, "role": 1, "is_active": 1, "workspace_id": 1, "created_at": 1},
+    ).sort("username", ASCENDING)
+    return jsonify({"users": list(rows)})
 
 
 @app.post("/api/users")
@@ -310,21 +263,24 @@ def create_member():
     if len(username) < 3 or len(password) < 4:
         return jsonify({"error": "Username minimal 3 karakter dan password minimal 4 karakter."}), 400
 
-    conn = get_db()
+    db = get_db()
     ws_id = g.auth["workspace_id"]
-    if conn.execute("SELECT 1 FROM users WHERE workspace_id = ? AND username = ?", (ws_id, username)).fetchone():
+    if db.users.find_one({"workspace_id": ws_id, "username": username}):
         return jsonify({"error": "Username sudah ada di workspace ini."}), 409
 
     user_id = str(uuid.uuid4())
     ts = now_iso()
-    conn.execute(
-        """
-        INSERT INTO users (id, workspace_id, username, password_hash, role, is_active, created_at)
-        VALUES (?, ?, ?, ?, ?, 1, ?)
-        """,
-        (user_id, ws_id, username, generate_password_hash(password), role, ts),
+    db.users.insert_one(
+        {
+            "id": user_id,
+            "workspace_id": ws_id,
+            "username": username,
+            "password_hash": generate_password_hash(password),
+            "role": role,
+            "is_active": 1,
+            "created_at": ts,
+        }
     )
-    conn.commit()
     return jsonify(
         {
             "user": {
@@ -343,19 +299,16 @@ def create_member():
 def update_member(target_user_id):
     payload = request.get_json(silent=True) or {}
     ws_id = g.auth["workspace_id"]
-    conn = get_db()
+    db = get_db()
 
-    target = conn.execute(
-        "SELECT id, username, role, is_active FROM users WHERE id = ? AND workspace_id = ?",
-        (target_user_id, ws_id),
-    ).fetchone()
+    target = db.users.find_one({"id": target_user_id, "workspace_id": ws_id})
     if not target:
         return jsonify({"error": "Akun tidak ditemukan di workspace ini."}), 404
 
     username = (payload.get("username") or target["username"]).strip().lower()
     role = (payload.get("role") or target["role"]).strip().lower()
     password = payload.get("password") or ""
-    is_active = target["is_active"] if "is_active" not in payload else (1 if payload.get("is_active") else 0)
+    is_active = int(target.get("is_active", 1)) if "is_active" not in payload else (1 if payload.get("is_active") else 0)
 
     if len(username) < 3:
         return jsonify({"error": "Username minimal 3 karakter."}), 400
@@ -365,46 +318,34 @@ def update_member(target_user_id):
     if target_user_id == g.auth["user_id"] and is_active == 0:
         return jsonify({"error": "Anda tidak dapat membekukan akun Anda sendiri."}), 400
 
-    dup = conn.execute(
-        "SELECT 1 FROM users WHERE workspace_id = ? AND username = ? AND id != ?",
-        (ws_id, username, target_user_id),
-    ).fetchone()
-    if dup:
+    if db.users.find_one({"workspace_id": ws_id, "username": username, "id": {"$ne": target_user_id}}):
         return jsonify({"error": "Username sudah digunakan di workspace ini."}), 409
 
     if target["role"] == "admin" and (role != "admin" or is_active == 0):
-        active_admin_count = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM users WHERE workspace_id = ? AND role = 'admin' AND is_active = 1",
-            (ws_id,),
-        ).fetchone()["cnt"]
+        active_admin_count = db.users.count_documents(
+            {"workspace_id": ws_id, "role": "admin", "is_active": 1}
+        )
         if active_admin_count <= 1:
             return jsonify({"error": "Minimal harus ada 1 admin aktif di workspace."}), 400
 
+    update_fields = {"username": username, "role": role, "is_active": is_active}
     if password:
         if len(password) < 4:
             return jsonify({"error": "Password minimal 4 karakter."}), 400
-        conn.execute(
-            "UPDATE users SET username = ?, role = ?, is_active = ?, password_hash = ? WHERE id = ? AND workspace_id = ?",
-            (username, role, is_active, generate_password_hash(password), target_user_id, ws_id),
-        )
-    else:
-        conn.execute(
-            "UPDATE users SET username = ?, role = ?, is_active = ? WHERE id = ? AND workspace_id = ?",
-            (username, role, is_active, target_user_id, ws_id),
-        )
+        update_fields["password_hash"] = generate_password_hash(password)
+
+    db.users.update_one({"id": target_user_id, "workspace_id": ws_id}, {"$set": update_fields})
 
     if is_active == 0:
-        conn.execute("DELETE FROM sessions WHERE user_id = ?", (target_user_id,))
+        db.sessions.delete_many({"user_id": target_user_id})
     else:
-        conn.execute("UPDATE sessions SET role = ? WHERE user_id = ?", (role, target_user_id))
+        db.sessions.update_many({"user_id": target_user_id}, {"$set": {"role": role}})
 
-    conn.commit()
-
-    updated = conn.execute(
-        "SELECT id, username, role, is_active, workspace_id, created_at FROM users WHERE id = ?",
-        (target_user_id,),
-    ).fetchone()
-    return jsonify({"user": dict(updated)})
+    updated = db.users.find_one(
+        {"id": target_user_id},
+        {"_id": 0, "id": 1, "username": 1, "role": 1, "is_active": 1, "workspace_id": 1, "created_at": 1},
+    )
+    return jsonify({"user": updated})
 
 
 @app.get("/api/addresses")
@@ -412,48 +353,36 @@ def update_member(target_user_id):
 def get_addresses():
     ws_id = g.auth["workspace_id"]
     user_id = g.auth["user_id"]
-    conn = get_db()
+    db = get_db()
 
-    addr_rows = conn.execute(
-        """
-        SELECT a.*
-        FROM addresses a
-        WHERE a.workspace_id = ?
-          AND a.deleted_at IS NULL
-          AND NOT EXISTS (
-              SELECT 1 FROM user_hidden_addresses h
-              WHERE h.workspace_id = a.workspace_id
-                AND h.user_id = ?
-                AND h.address_id = a.id
-          )
-        ORDER BY a.nama COLLATE NOCASE
-        """,
-        (ws_id, user_id),
-    ).fetchall()
+    hidden_rows = list(
+        db.user_hidden_addresses.find(
+            {"workspace_id": ws_id, "user_id": user_id},
+            {"_id": 0, "address_id": 1, "hidden_at": 1},
+        )
+    )
+    hidden_ids = [r["address_id"] for r in hidden_rows]
 
-    detail_rows = conn.execute(
-        "SELECT * FROM personal_details WHERE workspace_id = ? AND user_id = ?",
-        (ws_id, user_id),
-    ).fetchall()
+    addr_query = {"workspace_id": ws_id, "deleted_at": None}
+    if hidden_ids:
+        addr_query["id"] = {"$nin": hidden_ids}
 
-    hidden_rows = conn.execute(
-        "SELECT address_id, hidden_at FROM user_hidden_addresses WHERE workspace_id = ? AND user_id = ?",
-        (ws_id, user_id),
-    ).fetchall()
+    addr_rows = list(db.addresses.find(addr_query, {"_id": 0}))
+    addr_rows.sort(key=lambda x: (x.get("nama") or "").lower())
 
-    details_by_addr = {r["address_id"]: dict(r) for r in detail_rows}
+    detail_rows = db.personal_details.find(
+        {"workspace_id": ws_id, "user_id": user_id},
+        {"_id": 0},
+    )
+    details_by_addr = {r["address_id"]: r for r in detail_rows}
+
     items = []
     for r in addr_rows:
         item = dict(r)
         item["personal_detail"] = details_by_addr.get(r["id"])
         items.append(item)
 
-    return jsonify(
-        {
-            "addresses": items,
-            "hidden_address_ids": [r["address_id"] for r in hidden_rows],
-        }
-    )
+    return jsonify({"addresses": items, "hidden_address_ids": hidden_ids})
 
 
 @app.post("/api/addresses")
@@ -473,70 +402,74 @@ def upsert_address():
     if not nama or not alamat or not valid_phone(phone_key):
         return jsonify({"error": "Nama, alamat, dan nomor telepon valid wajib diisi."}), 400
 
-    conn = get_db()
+    db = get_db()
     ts = now_iso()
     addr_id = (payload.get("id") or "").strip() or str(uuid.uuid4())
 
-    existing = conn.execute(
-        "SELECT * FROM addresses WHERE workspace_id = ? AND (id = ? OR phone_key = ?)",
-        (ws_id, addr_id, phone_key),
-    ).fetchone()
+    existing = db.addresses.find_one(
+        {"workspace_id": ws_id, "$or": [{"id": addr_id}, {"phone_key": phone_key}]}
+    )
 
     if existing:
         addr_id = existing["id"]
-        created_at = existing["created_at"]
-        conn.execute(
-            """
-            UPDATE addresses
-            SET phone_key = ?, phone_original = ?, nama = ?, tag_daerah = ?,
-                alamat_lengkap = ?, link_maps = ?, updated_at = ?, deleted_at = NULL
-            WHERE id = ? AND workspace_id = ?
-            """,
-            (phone_key, phone_orig, nama, tag, alamat, maps, ts, addr_id, ws_id),
+        db.addresses.update_one(
+            {"id": addr_id, "workspace_id": ws_id},
+            {
+                "$set": {
+                    "phone_key": phone_key,
+                    "phone_original": phone_orig,
+                    "nama": nama,
+                    "tag_daerah": tag,
+                    "alamat_lengkap": alamat,
+                    "link_maps": maps,
+                    "updated_at": ts,
+                    "deleted_at": None,
+                }
+            },
         )
     else:
-        created_at = ts
-        conn.execute(
-            """
-            INSERT INTO addresses (
-                id, workspace_id, phone_key, phone_original, nama, tag_daerah,
-                alamat_lengkap, link_maps, created_by, created_at, updated_at, deleted_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
-            """,
-            (addr_id, ws_id, phone_key, phone_orig, nama, tag, alamat, maps, user_id, created_at, ts),
+        db.addresses.insert_one(
+            {
+                "id": addr_id,
+                "workspace_id": ws_id,
+                "phone_key": phone_key,
+                "phone_original": phone_orig,
+                "nama": nama,
+                "tag_daerah": tag,
+                "alamat_lengkap": alamat,
+                "link_maps": maps,
+                "created_by": user_id,
+                "created_at": ts,
+                "updated_at": ts,
+                "deleted_at": None,
+            }
         )
 
-    conn.execute(
-        "DELETE FROM user_hidden_addresses WHERE workspace_id = ? AND user_id = ? AND address_id = ?",
-        (ws_id, user_id, addr_id),
+    db.user_hidden_addresses.delete_one(
+        {"workspace_id": ws_id, "user_id": user_id, "address_id": addr_id}
     )
 
     personal = payload.get("personal_detail")
     if isinstance(personal, dict):
         p_key = f"{ws_id}::{user_id}::{addr_id}"
-        conn.execute(
-            """
-            INSERT INTO personal_details (key, workspace_id, user_id, address_id, alamat_pribadi, catatan_pribadi, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(key) DO UPDATE SET
-                alamat_pribadi = excluded.alamat_pribadi,
-                catatan_pribadi = excluded.catatan_pribadi,
-                updated_at = excluded.updated_at
-            """,
-            (
-                p_key,
-                ws_id,
-                user_id,
-                addr_id,
-                (personal.get("alamat_pribadi") or "").strip(),
-                (personal.get("catatan_pribadi") or "").strip(),
-                ts,
-            ),
+        db.personal_details.update_one(
+            {"key": p_key},
+            {
+                "$set": {
+                    "key": p_key,
+                    "workspace_id": ws_id,
+                    "user_id": user_id,
+                    "address_id": addr_id,
+                    "alamat_pribadi": (personal.get("alamat_pribadi") or "").strip(),
+                    "catatan_pribadi": (personal.get("catatan_pribadi") or "").strip(),
+                    "updated_at": ts,
+                }
+            },
+            upsert=True,
         )
 
-    conn.commit()
-    row = conn.execute("SELECT * FROM addresses WHERE id = ?", (addr_id,)).fetchone()
-    return jsonify({"address": dict(row)})
+    row = db.addresses.find_one({"id": addr_id}, {"_id": 0})
+    return jsonify({"address": row})
 
 
 @app.delete("/api/addresses/<address_id>")
@@ -546,35 +479,38 @@ def delete_address(address_id):
     user_id = g.auth["user_id"]
     permanent = request.args.get("permanent") == "1"
     scope = (request.args.get("scope") or "personal").strip().lower()
-    conn = get_db()
+    db = get_db()
 
     if permanent:
         if g.auth["role"] != "admin":
             return jsonify({"error": "Hapus permanen hanya untuk Admin."}), 403
-        conn.execute("DELETE FROM user_hidden_addresses WHERE workspace_id = ? AND address_id = ?", (ws_id, address_id))
-        conn.execute("DELETE FROM personal_details WHERE workspace_id = ? AND address_id = ?", (ws_id, address_id))
-        conn.execute("DELETE FROM addresses WHERE workspace_id = ? AND id = ?", (ws_id, address_id))
-        conn.commit()
+        db.user_hidden_addresses.delete_many({"workspace_id": ws_id, "address_id": address_id})
+        db.personal_details.delete_many({"workspace_id": ws_id, "address_id": address_id})
+        db.addresses.delete_one({"workspace_id": ws_id, "id": address_id})
         return jsonify({"deleted": True, "permanent": True})
 
     if scope == "team":
         if g.auth["role"] != "admin":
             return jsonify({"error": "Blokir untuk tim hanya untuk Admin."}), 403
-        conn.execute(
-            "UPDATE addresses SET deleted_at = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
-            (now_iso(), now_iso(), ws_id, address_id),
+        ts = now_iso()
+        db.addresses.update_one(
+            {"workspace_id": ws_id, "id": address_id},
+            {"$set": {"deleted_at": ts, "updated_at": ts}},
         )
-        conn.commit()
         return jsonify({"deleted": True, "scope": "team"})
 
-    conn.execute(
-        """
-        INSERT OR REPLACE INTO user_hidden_addresses (workspace_id, user_id, address_id, hidden_at)
-        VALUES (?, ?, ?, ?)
-        """,
-        (ws_id, user_id, address_id, now_iso()),
+    db.user_hidden_addresses.update_one(
+        {"workspace_id": ws_id, "user_id": user_id, "address_id": address_id},
+        {
+            "$set": {
+                "workspace_id": ws_id,
+                "user_id": user_id,
+                "address_id": address_id,
+                "hidden_at": now_iso(),
+            }
+        },
+        upsert=True,
     )
-    conn.commit()
     return jsonify({"deleted": True, "scope": "personal"})
 
 
@@ -584,37 +520,42 @@ def list_blocked():
     ws_id = g.auth["workspace_id"]
     user_id = g.auth["user_id"]
     is_admin = g.auth["role"] == "admin"
-    conn = get_db()
+    db = get_db()
 
-    personal_rows = conn.execute(
-        """
-        SELECT a.*, h.hidden_at
-        FROM user_hidden_addresses h
-        JOIN addresses a ON a.id = h.address_id AND a.workspace_id = h.workspace_id
-        WHERE h.workspace_id = ? AND h.user_id = ? AND a.deleted_at IS NULL
-        ORDER BY h.hidden_at DESC
-        """,
-        (ws_id, user_id),
-    ).fetchall()
+    hidden_rows = list(
+        db.user_hidden_addresses.find(
+            {"workspace_id": ws_id, "user_id": user_id},
+            {"_id": 0},
+        ).sort("hidden_at", DESCENDING)
+    )
+
+    personal_rows = []
+    if hidden_rows:
+        hidden_ids = [h["address_id"] for h in hidden_rows]
+        addr_map = {
+            a["id"]: a
+            for a in db.addresses.find(
+                {"workspace_id": ws_id, "id": {"$in": hidden_ids}, "deleted_at": None},
+                {"_id": 0},
+            )
+        }
+        for h in hidden_rows:
+            addr = addr_map.get(h["address_id"])
+            if addr:
+                item = dict(addr)
+                item["hidden_at"] = h.get("hidden_at")
+                personal_rows.append(item)
 
     team_rows = []
     if is_admin:
-        team_rows = conn.execute(
-            """
-            SELECT *
-            FROM addresses
-            WHERE workspace_id = ? AND deleted_at IS NOT NULL
-            ORDER BY deleted_at DESC
-            """,
-            (ws_id,),
-        ).fetchall()
+        team_rows = list(
+            db.addresses.find(
+                {"workspace_id": ws_id, "deleted_at": {"$ne": None}},
+                {"_id": 0},
+            ).sort("deleted_at", DESCENDING)
+        )
 
-    return jsonify(
-        {
-            "personal": [dict(r) for r in personal_rows],
-            "team": [dict(r) for r in team_rows],
-        }
-    )
+    return jsonify({"personal": personal_rows, "team": team_rows})
 
 
 @app.post("/api/addresses/<address_id>/restore")
@@ -624,23 +565,20 @@ def restore_address(address_id):
     user_id = g.auth["user_id"]
     payload = request.get_json(silent=True) or {}
     scope = (request.args.get("scope") or payload.get("scope") or "personal").strip().lower()
-    conn = get_db()
+    db = get_db()
 
     if scope == "team":
         if g.auth["role"] != "admin":
             return jsonify({"error": "Pulihkan blokir tim hanya untuk Admin."}), 403
-        conn.execute(
-            "UPDATE addresses SET deleted_at = NULL, updated_at = ? WHERE workspace_id = ? AND id = ?",
-            (now_iso(), ws_id, address_id),
+        db.addresses.update_one(
+            {"workspace_id": ws_id, "id": address_id},
+            {"$set": {"deleted_at": None, "updated_at": now_iso()}},
         )
-        conn.commit()
         return jsonify({"restored": True, "scope": "team"})
 
-    conn.execute(
-        "DELETE FROM user_hidden_addresses WHERE workspace_id = ? AND user_id = ? AND address_id = ?",
-        (ws_id, user_id, address_id),
+    db.user_hidden_addresses.delete_one(
+        {"workspace_id": ws_id, "user_id": user_id, "address_id": address_id}
     )
-    conn.commit()
     return jsonify({"restored": True, "scope": "personal"})
 
 
@@ -649,19 +587,12 @@ def restore_address(address_id):
 def export_backup():
     ws_id = g.auth["workspace_id"]
     user_id = g.auth["user_id"]
-    conn = get_db()
+    db = get_db()
 
-    addresses = [
-        dict(r)
-        for r in conn.execute("SELECT * FROM addresses WHERE workspace_id = ?", (ws_id,)).fetchall()
-    ]
-    personal_details = [
-        dict(r)
-        for r in conn.execute(
-            "SELECT * FROM personal_details WHERE workspace_id = ? AND user_id = ?",
-            (ws_id, user_id),
-        ).fetchall()
-    ]
+    addresses = list(db.addresses.find({"workspace_id": ws_id}, {"_id": 0}))
+    personal_details = list(
+        db.personal_details.find({"workspace_id": ws_id, "user_id": user_id}, {"_id": 0})
+    )
 
     return jsonify(
         {
@@ -684,10 +615,10 @@ def merge_backup():
 
     ws_id = g.auth["workspace_id"]
     user_id = g.auth["user_id"]
-    conn = get_db()
+    db = get_db()
 
-    existing_rows = conn.execute("SELECT * FROM addresses WHERE workspace_id = ?", (ws_id,)).fetchall()
-    by_phone = {r["phone_key"]: dict(r) for r in existing_rows}
+    existing_rows = list(db.addresses.find({"workspace_id": ws_id}, {"_id": 0}))
+    by_phone = {r["phone_key"]: r for r in existing_rows}
 
     added = 0
     skipped_existing = 0
@@ -708,49 +639,40 @@ def merge_backup():
             phone_to_local_id[phone] = local_item["id"]
             local_ts = parse_iso_ts(local_item.get("created_at"))
             if inc_ts is not None and (local_ts is None or inc_ts < local_ts):
-                conn.execute(
-                    """
-                    UPDATE addresses
-                    SET nama = ?, tag_daerah = ?, alamat_lengkap = ?, link_maps = ?,
-                        created_at = ?, updated_at = ?, deleted_at = NULL
-                    WHERE id = ? AND workspace_id = ?
-                    """,
-                    (
-                        (incoming.get("nama") or local_item["nama"]).strip(),
-                        (incoming.get("tag_daerah") or local_item["tag_daerah"]).strip(),
-                        (incoming.get("alamat_lengkap") or local_item["alamat_lengkap"]).strip(),
-                        (incoming.get("link_maps") or local_item["link_maps"]).strip(),
-                        inc_created,
-                        now_iso(),
-                        local_item["id"],
-                        ws_id,
-                    ),
+                db.addresses.update_one(
+                    {"id": local_item["id"], "workspace_id": ws_id},
+                    {
+                        "$set": {
+                            "nama": (incoming.get("nama") or local_item["nama"]).strip(),
+                            "tag_daerah": (incoming.get("tag_daerah") or local_item["tag_daerah"]).strip(),
+                            "alamat_lengkap": (incoming.get("alamat_lengkap") or local_item["alamat_lengkap"]).strip(),
+                            "link_maps": (incoming.get("link_maps") or local_item["link_maps"]).strip(),
+                            "created_at": inc_created,
+                            "updated_at": now_iso(),
+                            "deleted_at": None,
+                        }
+                    },
                 )
             skipped_existing += 1
             continue
 
         new_id = str(uuid.uuid4())
-        conn.execute(
-            """
-            INSERT INTO addresses (
-                id, workspace_id, phone_key, phone_original, nama, tag_daerah,
-                alamat_lengkap, link_maps, created_by, created_at, updated_at, deleted_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
-            """,
-            (
-                new_id,
-                ws_id,
-                phone,
-                (incoming.get("phone_original") or phone).strip(),
-                (incoming.get("nama") or "Tanpa Nama").strip(),
-                (incoming.get("tag_daerah") or "").strip(),
-                (incoming.get("alamat_lengkap") or "").strip(),
-                (incoming.get("link_maps") or "").strip(),
-                user_id,
-                inc_created,
-                now_iso(),
-            ),
-        )
+        doc = {
+            "id": new_id,
+            "workspace_id": ws_id,
+            "phone_key": phone,
+            "phone_original": (incoming.get("phone_original") or phone).strip(),
+            "nama": (incoming.get("nama") or "Tanpa Nama").strip(),
+            "tag_daerah": (incoming.get("tag_daerah") or "").strip(),
+            "alamat_lengkap": (incoming.get("alamat_lengkap") or "").strip(),
+            "link_maps": (incoming.get("link_maps") or "").strip(),
+            "created_by": user_id,
+            "created_at": inc_created,
+            "updated_at": now_iso(),
+            "deleted_at": None,
+        }
+        db.addresses.insert_one(doc)
+        by_phone[phone] = doc
         phone_to_local_id[phone] = new_id
         added += 1
 
@@ -765,25 +687,19 @@ def merge_backup():
             continue
 
         p_key = f"{ws_id}::{user_id}::{target_addr_id}"
-        exists = conn.execute("SELECT 1 FROM personal_details WHERE key = ?", (p_key,)).fetchone()
-        if not exists:
-            conn.execute(
-                """
-                INSERT INTO personal_details (key, workspace_id, user_id, address_id, alamat_pribadi, catatan_pribadi, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    p_key,
-                    ws_id,
-                    user_id,
-                    target_addr_id,
-                    (detail.get("alamat_pribadi") or "").strip(),
-                    (detail.get("catatan_pribadi") or "").strip(),
-                    now_iso(),
-                ),
+        if not db.personal_details.find_one({"key": p_key}):
+            db.personal_details.insert_one(
+                {
+                    "key": p_key,
+                    "workspace_id": ws_id,
+                    "user_id": user_id,
+                    "address_id": target_addr_id,
+                    "alamat_pribadi": (detail.get("alamat_pribadi") or "").strip(),
+                    "catatan_pribadi": (detail.get("catatan_pribadi") or "").strip(),
+                    "updated_at": now_iso(),
+                }
             )
 
-    conn.commit()
     return jsonify(
         {
             "added": added,
@@ -792,8 +708,6 @@ def merge_backup():
         }
     )
 
-
-init_db()
 
 if __name__ == "__main__":
     host = os.environ.get("HOST", "0.0.0.0")
