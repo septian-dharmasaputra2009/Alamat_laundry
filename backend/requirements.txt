@@ -1,5 +1,5 @@
-flask
+Flask
 flask-cors
 werkzeug
-pymongo
+pymongo[srv]
 dnspython
