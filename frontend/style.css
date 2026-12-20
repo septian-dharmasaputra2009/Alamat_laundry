@@ -1,5 +1,5 @@
 /* =========================================================
-   DAFTAR ALAMAT — stylesheet utama (v2.1)
+   DAFTAR ALAMAT — stylesheet utama (v2.6)
    Mobile-first, sederhana, bersih, tanpa framework eksternal.
    ========================================================= */
 
@@ -24,9 +24,12 @@
   --line-strong: #cbd5e1;
   --warning-bg: #fff6e7;
   --warning: #a66312;
+  --warning-border: #ebd0a0;
   --danger: #c43d4b;
   --danger-dark: #a92d3b;
   --danger-bg: #fff0f1;
+  --success: #15803d;
+  --success-bg: #ecfdf3;
   --info: #2563a6;
   --info-bg: #edf5ff;
   --sidebar-width: 272px;
@@ -249,6 +252,12 @@ a {
   font-weight: 700;
 }
 
+.field-optional {
+  color: var(--muted-light);
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
 .form-field input,
 .form-field textarea,
 .form-field select,
@@ -303,6 +312,8 @@ a {
 .btn-guest,
 .btn-danger-compact,
 .btn-danger-outline,
+.btn-warning-outline,
+.btn-sync,
 .btn-logout,
 .btn-card-action,
 .file-picker-label {
@@ -374,6 +385,17 @@ a {
 .btn-danger-outline:hover:not(:disabled) {
   border-color: var(--danger);
   background: var(--danger-bg);
+}
+
+.btn-warning-outline {
+  border: 1px solid var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.btn-warning-outline:hover:not(:disabled) {
+  border-color: var(--warning);
+  background: #ffedd0;
 }
 
 .btn-full {
@@ -616,6 +638,19 @@ a {
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+.btn-sync {
+  width: 100%;
+  justify-content: flex-start;
+  border: 1px solid rgba(143, 199, 244, 0.35);
+  background: rgba(67, 139, 210, 0.28);
+  color: #eef6ff;
+}
+
+.btn-sync:hover:not(:disabled) {
+  background: rgba(67, 139, 210, 0.42);
+  border-color: rgba(143, 199, 244, 0.55);
+}
+
 .sidebar-status {
   display: flex;
   align-items: center;
@@ -784,6 +819,11 @@ a {
   margin-bottom: 18px;
 }
 
+.page-intro-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 .page-intro h2 {
   margin: 4px 0;
   color: var(--brand-950);
@@ -797,6 +837,31 @@ a {
   margin: 0;
   color: var(--muted);
   font-size: 0.84rem;
+}
+
+.list-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 18px 0 10px;
+}
+
+.list-section-heading h3 {
+  margin: 0;
+  color: var(--brand-950);
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.muted-count {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.blocked-section {
+  margin-bottom: 24px;
 }
 
 .address-count {
@@ -956,6 +1021,34 @@ a {
   text-overflow: ellipsis;
 }
 
+.status-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.status-chip-active {
+  border: 1px solid #bbf7d0;
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.status-chip-frozen {
+  border: 1px solid #fecaca;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
 .address-card-phone {
   margin: 8px 0 0;
   color: var(--muted);
@@ -967,6 +1060,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid #edf1f5;
 }
@@ -986,11 +1080,11 @@ a {
   border-color: #b8cadd;
 }
 
-.danger-text {
+.btn-card-action.danger-text {
   color: var(--danger);
 }
 
-.danger-text:hover {
+.btn-card-action.danger-text:hover {
   border-color: #efc3c8;
   background: var(--danger-bg);
 }
@@ -1003,6 +1097,14 @@ a {
   border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, 0.7);
   text-align: center;
+}
+
+.empty-state-compact {
+  padding: 22px 16px;
+}
+
+.empty-state-compact p {
+  margin: 0;
 }
 
 .empty-state-icon {
@@ -1253,6 +1355,12 @@ a {
   margin: -4px 0 0;
   color: var(--muted);
   font-size: 0.76rem;
+}
+
+.delete-options-stack {
+  display: grid;
+  gap: 9px;
+  margin: 6px 0 4px;
 }
 
 .modal-actions {
