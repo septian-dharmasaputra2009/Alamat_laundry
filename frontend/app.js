@@ -2,7 +2,7 @@
 
 /* =====================================================
    DAFTAR ALAMAT
-   Frontend Hybrid: Backend Flask API + IndexedDB Offline
+   Frontend Hybrid: Backend Flask API (MongoDB Atlas) + IndexedDB Offline
    Version: 2.6 (Blokir Bertingkat, Bekukan Akun & Sinkron)
 ===================================================== */
 
@@ -27,7 +27,7 @@
     (location.protocol.startsWith("http") &&
     (location.hostname === "127.0.0.1" || location.hostname === "localhost")
       ? (location.port === "5000" ? location.origin : `${location.protocol}//${location.hostname}:5000`)
-      : "http://127.0.0.1:5000");
+      : "https://alamat-laundry-ae8t81b4l-tayeons-projects.vercel.app");
 
   let db = null;
   let session = null;
