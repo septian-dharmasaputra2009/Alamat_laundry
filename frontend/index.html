@@ -3,600 +3,424 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2563eb" />
-  <meta name="description" content="Direktori alamat bersama untuk tim, dengan dukungan penggunaan offline." />
-  <title>📍 Daftar Alamat</title>
+  <title>Daftar Alamat</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
-
-  <!-- =====================================================
-       HALAMAN AUTENTIKASI
-       ===================================================== -->
-  <section id="auth-screen" class="auth-container" aria-labelledby="auth-title">
+  <!-- ================= AUTH SCREEN ================= -->
+  <section id="auth-screen" class="auth-screen">
     <div class="auth-card">
-      <header class="auth-header">
-        <div class="app-brand-mark" aria-hidden="true">📍</div>
-        <p class="eyebrow">DIREKTORI TIM</p>
-        <h1 id="auth-title">Daftar Alamat</h1>
-        <p id="auth-subtitle" class="subtitle">
-          Masuk ke workspace Admin atau Karyawan, atau langsung pakai mode Guest offline.
-        </p>
-      </header>
+      <div class="blueprint-kicker">SHEET 00 // ACCESS CONTROL</div>
+      <h1>Daftar Alamat</h1>
+      <p id="auth-subtitle" class="auth-subtitle">
+        Masuk ke workspace Admin atau Karyawan, atau langsung pakai mode Guest offline.
+      </p>
 
-      <div class="auth-mode-switch" aria-label="Pilihan autentikasi">
-        <button type="button" id="btn-auth-login" class="auth-tab active" aria-pressed="true">
-          🔑 Masuk
+      <div class="auth-mode-switch" role="group" aria-label="Mode autentikasi">
+        <button type="button" id="btn-auth-login" class="auth-mode-btn active" aria-pressed="true">
+          Masuk
         </button>
-        <button type="button" id="btn-toggle-auth-mode" class="auth-tab" aria-pressed="false">
-          📝 Daftar Admin
+        <button type="button" id="btn-toggle-auth-mode" class="auth-mode-btn" aria-pressed="false">
+          Daftar Admin
         </button>
       </div>
 
-      <form id="auth-form" class="auth-form" autocomplete="on">
-        <div class="form-field hidden" id="auth-workspace-field">
-          <label for="auth-workspace-name">🏢 Nama Workspace <span class="field-optional">(opsional)</span></label>
-          <input
-            type="text"
-            id="auth-workspace-name"
-            name="workspace_name"
-            placeholder="Contoh: Workspace Laundry"
-            autocomplete="organization"
-          />
+      <form id="auth-form">
+        <div id="auth-workspace-field" class="form-field hidden">
+          <label for="auth-workspace-name">Nama Workspace <span class="optional-text">(opsional)</span></label>
+          <input id="auth-workspace-name" type="text" placeholder="Contoh: Laundry Cabang Pusat" autocomplete="organization" />
         </div>
 
         <div class="form-field">
-          <label for="auth-username">👤 Username</label>
-          <input
-            type="text"
-            id="auth-username"
-            name="username"
-            placeholder="Masukkan username"
-            autocomplete="username"
-            autocapitalize="none"
-            spellcheck="false"
-            required
-          />
+          <label for="auth-username">Username</label>
+          <input id="auth-username" type="text" required minlength="3" placeholder="contoh: admin_laundry" autocomplete="username" />
         </div>
 
         <div class="form-field">
-          <label for="auth-password">🔒 Password</label>
-          <input
-            type="password"
-            id="auth-password"
-            name="password"
-            placeholder="Masukkan password"
-            autocomplete="current-password"
-            required
-          />
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" required minlength="4" placeholder="Minimal 4 karakter" autocomplete="current-password" />
         </div>
 
-        <button type="submit" id="auth-submit-btn" class="btn-primary btn-full">
-          🚀 Masuk ke Aplikasi
+        <button type="submit" id="auth-submit-btn" class="btn-primary full-width">
+          Masuk ke Aplikasi
         </button>
+        <p id="auth-message" class="form-message" role="alert"></p>
       </form>
 
       <div class="auth-divider"><span>atau</span></div>
 
-      <button type="button" id="btn-guest-login" class="btn-guest btn-full">
-        <span aria-hidden="true">🙋</span>
-        Lanjut sebagai Guest
+      <button type="button" id="btn-guest-login" class="btn-secondary full-width">
+        <span aria-hidden="true">□</span> Lanjut sebagai Guest
       </button>
-      <p class="guest-note">
+      <p class="guest-caption">
         Guest tidak memerlukan akun. Data disimpan di perangkat ini dan dapat dibagikan lewat file backup.
       </p>
 
-      <p id="auth-message" class="message-text" role="status" aria-live="polite"></p>
-      <footer class="auth-footer">
-        <span class="connection-indicator" id="auth-connection-indicator" aria-hidden="true"></span>
-        <span id="auth-connection-text">Memeriksa koneksi…</span>
-      </footer>
+      <div class="auth-connection-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="auth-connection-text">Memeriksa koneksi...</span>
+      </div>
     </div>
   </section>
 
-  <!-- =====================================================
-       APLIKASI UTAMA
-       ===================================================== -->
-  <div id="app-screen" class="app-layout hidden">
-    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
-
-    <aside id="sidebar" class="sidebar" aria-label="Navigasi utama">
-      <div class="sidebar-main">
-        <div class="sidebar-header">
-          <div class="sidebar-brand-row">
-            <div class="sidebar-brand-icon" aria-hidden="true">📍</div>
-            <div class="sidebar-brand-copy">
-              <h2>Daftar Alamat</h2>
-              <p>Direktori offline</p>
-            </div>
-            <button type="button" id="btn-close-sidebar" class="btn-icon-light sidebar-close" aria-label="Tutup menu">
-              ✕
-            </button>
-          </div>
-
-          <div class="user-meta">
-            <span id="user-display" class="user-badge">@guest</span>
-            <span id="role-badge" class="role-badge">Guest</span>
-          </div>
-          <p id="workspace-display" class="workspace-caption">💾 Penyimpanan perangkat ini</p>
+  <!-- ================= APP SCREEN ================= -->
+  <div id="app-screen" class="app-screen hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="btn-toggle-sidebar" class="icon-btn" aria-label="Buka menu navigasi">
+          ☰
+        </button>
+        <div class="topbar-title-wrap">
+          <h1 id="page-title" class="page-title">Daftar Alamat</h1>
         </div>
-
-        <nav class="sidebar-nav" aria-label="Menu aplikasi">
-          <p class="nav-heading">MENU</p>
-          <button type="button" class="nav-item active" data-view="home" aria-current="page">
-            <span class="nav-icon" aria-hidden="true">🏠</span>
-            <span>Daftar Alamat</span>
-          </button>
-          <button type="button" class="nav-item" id="nav-blocked" data-view="blocked">
-            <span class="nav-icon" aria-hidden="true">🚫</span>
-            <span>Daftar Terblokir</span>
-          </button>
-          <button type="button" class="nav-item" data-view="backup">
-            <span class="nav-icon" aria-hidden="true">💾</span>
-            <span>Backup &amp; Restore</span>
-          </button>
-          <button type="button" class="nav-item hidden" id="nav-users" data-view="users">
-            <span class="nav-icon" aria-hidden="true">👥</span>
-            <span>Kelola Akun</span>
-          </button>
-        </nav>
       </div>
 
-      <div class="sidebar-footer">
-        <button type="button" id="btn-sync-now" class="btn-sync">
-          <span aria-hidden="true">🔄</span>
-          <span id="sync-btn-label">Sinkronkan Data</span>
-        </button>
-        <div class="sidebar-status" id="sidebar-sync-status" role="status">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span id="sidebar-sync-text">Data lokal</span>
+      <div class="topbar-right">
+        <div id="connection-pill" class="status-pill" aria-live="polite">
+          <span id="connection-status-text">Offline</span>
         </div>
-        <button type="button" id="btn-logout" class="btn-logout">
-          <span aria-hidden="true">🚪</span>
-          <span id="logout-label">Keluar</span>
+      </div>
+    </header>
+
+    <div id="offline-banner" class="offline-banner hidden" role="status">
+      Mode offline aktif. Perubahan tetap tersimpan di perangkat dan akan disinkronkan saat online.
+    </div>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Menu navigasi">
+      <div class="sidebar-header">
+        <div>
+          <div id="user-display" class="sidebar-user">Guest</div>
+          <span id="role-badge" class="role-badge">Guest</span>
+        </div>
+        <button type="button" id="btn-close-sidebar" class="icon-btn" aria-label="Tutup menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="home">Daftar Alamat</button>
+        <button type="button" class="nav-item" data-view="blocked">Daftar Terblokir</button>
+        <button type="button" class="nav-item" data-view="backup">Backup &amp; Restore</button>
+        <button type="button" id="nav-users" class="nav-item hidden" data-view="users">Kelola Akun</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="sidebar-sync-text" class="sync-status">Tersimpan di perangkat</div>
+        <button type="button" id="btn-sync-now" class="btn-secondary full-width hidden">
+          <span id="sync-btn-label">🔄 Sinkronkan Data</span>
         </button>
-        <p class="app-version">Buatan Septian· Versi 1.2</p>
+        <button type="button" id="btn-logout" class="btn-danger full-width">Keluar</button>
       </div>
     </aside>
 
-    <main id="main-content" class="main-content" tabindex="-1">
-      <header class="topbar">
-        <div class="topbar-leading">
-          <button type="button" id="btn-toggle-sidebar" class="btn-icon" aria-label="Buka menu navigasi">
-            ☰
-          </button>
-          <div class="topbar-title-wrap">
-            <p class="topbar-eyebrow">WORKSPACE</p>
-            <h1 id="page-title">🏠 Daftar Alamat</h1>
-          </div>
-        </div>
-        <div class="topbar-actions">
-          <span id="connection-status" class="connection-pill" role="status">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="connection-status-text">Lokal</span>
-          </span>
-        </div>
-      </header>
-
-      <div id="offline-banner" class="offline-banner hidden" role="status" aria-live="polite">
-        <span aria-hidden="true">📡</span>
-        <div>
-          <strong>Anda sedang offline</strong>
-          <p>Perubahan tetap tersimpan aman di perangkat ini.</p>
-        </div>
-      </div>
-
-      <!-- VIEW: DAFTAR ALAMAT -->
-      <section id="view-home" class="view-section" aria-labelledby="page-title">
-        <div class="page-intro">
-          <div>
-            <p class="section-kicker">DIREKTORI</p>
-            <h2>Temukan alamat</h2>
-            <p class="section-description">
-              Cari nama, tag daerah, nomor telepon, atau alamat.
-            </p>
-          </div>
-          <div class="address-count" aria-live="polite">
-            <strong id="address-count">0</strong>
-            <span>kontak</span>
-          </div>
-        </div>
-
+    <main class="main-content">
+      <!-- HOME -->
+      <section id="view-home" class="view-section">
         <div class="search-toolbar">
-          <div class="search-box">
-            <span class="search-icon" aria-hidden="true">🔍</span>
-            <label class="sr-only" for="search-input">Cari alamat</label>
-            <input
-              type="search"
-              id="search-input"
-              placeholder="Cari nama, #tag, nomor, atau alamat…"
-              autocomplete="off"
-            />
-            <button type="button" id="btn-clear-search" class="btn-clear-search hidden" aria-label="Hapus pencarian">
-              ✕
-            </button>
+          <div class="search-input-wrap">
+            <input id="search-input" type="search" placeholder="Cari nama, daerah, alamat, atau nomor WA..." aria-label="Cari alamat" />
+            <button type="button" id="btn-clear-search" class="clear-search-btn hidden" aria-label="Hapus pencarian">✕</button>
           </div>
-          <button type="button" id="btn-sort-address" class="btn-secondary btn-sort" aria-label="Urutkan daftar alamat">
-            ↕️ <span id="sort-label">A–Z</span>
+          <button type="button" id="btn-sort-address" class="sort-btn" aria-label="Urutkan daftar alamat">
+            <span id="sort-label">A–Z</span>
           </button>
         </div>
-        <p id="search-hint" class="hint-text">
-          Daftar alamat diurutkan berdasarkan nama (A–Z).
-        </p>
 
-        <div id="address-list" class="card-grid" aria-live="polite" aria-busy="false"></div>
+        <div class="list-meta-bar">
+          <span id="search-hint">Daftar alamat</span>
+          <span>ENTRI: <strong id="address-count">0</strong></span>
+        </div>
+
+        <div id="address-list" class="address-list" aria-live="polite"></div>
 
         <div id="address-empty-state" class="empty-state hidden">
-          <div class="empty-state-icon" aria-hidden="true">📭</div>
-          <h3>Belum ada alamat</h3>
-          <p>Tambahkan alamat pertama atau impor dari file backup JSON.</p>
-          <button type="button" id="btn-empty-add" class="btn-primary">+ Tambah Alamat</button>
+          <div class="empty-state-icon" aria-hidden="true">⌖</div>
+          <h3>Belum ada alamat tersimpan</h3>
+          <p>Tambahkan alamat pelanggan pertama Anda untuk memulai direktori.</p>
+          <button type="button" id="btn-empty-add" class="btn-primary">+</button>
         </div>
       </section>
 
-      <!-- VIEW: DAFTAR TERBLOKIR / ARSIP -->
-      <section id="view-blocked" class="view-section hidden" aria-labelledby="blocked-heading">
-        <div class="page-intro">
+      <!-- BLOCKED -->
+      <section id="view-blocked" class="view-section hidden">
+        <div class="section-header-row">
           <div>
-            <p class="section-kicker">ARSIP &amp; BLOKIR</p>
-            <h2 id="blocked-heading">🚫 Daftar Terblokir</h2>
-            <p class="section-description">
-              Pulihkan alamat yang Anda arsipkan untuk diri sendiri atau kelola blokir untuk tim.
-            </p>
+            <h2>Daftar Terblokir</h2>
+            <p class="section-subtitle">Kelola arsip dan blokir.</p>
           </div>
         </div>
 
         <div class="blocked-section">
-          <div class="list-section-heading">
-            <h3>🙈 Tersembunyi untuk Saya</h3>
-            <span id="blocked-personal-count" class="muted-count">0 alamat</span>
+          <div class="blocked-section-header">
+            <h3>Arsip</h3>
+            <span id="blocked-personal-count" class="section-count">0 alamat</span>
           </div>
-          <div id="blocked-personal-list" class="card-grid" aria-live="polite"></div>
-          <div id="blocked-personal-empty" class="empty-state empty-state-compact hidden">
-            <p>Belum ada alamat yang diarsipkan untuk akun ini.</p>
-          </div>
+          <div id="blocked-personal-list" class="address-list"></div>
+          <p id="blocked-personal-empty" class="hint-text hidden">Tidak ada alamat di arsip pribadi.</p>
         </div>
 
         <div id="blocked-team-section" class="blocked-section hidden">
-          <div class="list-section-heading">
-            <h3>🛡️ Diblokir untuk Tim</h3>
-            <span id="blocked-team-count" class="muted-count">0 alamat</span>
+          <div class="blocked-section-header">
+            <h3>Blokir untuk semua</h3>
+            <span id="blocked-team-count" class="section-count">0 alamat</span>
           </div>
-          <div id="blocked-team-list" class="card-grid" aria-live="polite"></div>
-          <div id="blocked-team-empty" class="empty-state empty-state-compact hidden">
-            <p>Belum ada alamat yang diblokir untuk tim.</p>
-          </div>
+          <div id="blocked-team-list" class="address-list"></div>
+          <p id="blocked-team-empty" class="hint-text hidden">Tidak ada alamat yang diblokir tim.</p>
         </div>
       </section>
 
-      <!-- VIEW: BACKUP & RESTORE -->
-      <section id="view-backup" class="view-section hidden" aria-labelledby="backup-heading">
-        <div class="page-intro">
+      <!-- BACKUP -->
+      <section id="view-backup" class="view-section hidden">
+        <div class="section-header-row">
           <div>
-            <p class="section-kicker">PERTUKARAN DATA</p>
-            <h2 id="backup-heading">💾 Backup &amp; Restore</h2>
-            <p class="section-description">
-              Ekspor salinan data atau gabungkan data dari anggota lain ke workspace ini.
-            </p>
+            <h2>Backup &amp; Restore</h2>
+            <p class="section-subtitle">Ekspor JSON atau gabungkan data tanpa menghapus data yang sudah ada.</p>
           </div>
         </div>
 
-        <div class="notice notice-info" role="note">
-          <span class="notice-icon" aria-hidden="true">ℹ️</span>
-          <p><strong>Restore menggunakan Merge.</strong> Data yang sudah ada tidak akan dihapus. Identitas alamat dicocokkan berdasarkan nomor telepon yang telah dinormalisasi.</p>
-        </div>
+        <div class="backup-grid">
+          <div class="backup-card">
+            <h3>Ekspor Backup</h3>
+            <p>Unduh seluruh alamat workspace beserta catatan pribadi Anda dalam format JSON.</p>
+            <button type="button" id="btn-download-backup" class="btn-primary">Unduh Backup JSON</button>
+          </div>
 
-        <div class="panel-grid">
-          <article class="panel-card">
-            <div class="panel-icon" aria-hidden="true">⬇️</div>
-            <p class="section-kicker">EKSPOR</p>
-            <h3>Unduh Backup</h3>
-            <p class="panel-desc">
-              Simpan salinan data yang tersedia pada perangkat ini. File ini dapat dibagikan kepada anggota tim.
-            </p>
-            <div class="panel-meta">
-              <span>Format file</span>
-              <strong>JSON</strong>
-            </div>
-            <button type="button" id="btn-download-backup" class="btn-primary btn-full">
-              📥 Unduh Backup
+          <div class="backup-card">
+            <h3>Restore &amp; Merge</h3>
+            <p>Gabungkan file backup JSON. Nomor telepon yang sama tidak akan ditimpa sembarangan.</p>
+            <label class="file-upload-label">
+              Pilih File JSON
+              <input type="file" id="restore-file-input" accept="application/json,.json" />
+            </label>
+            <span id="restore-file-name" class="file-name">Belum ada file dipilih</span>
+            <button type="button" id="btn-restore-backup" class="btn-secondary" disabled>
+              Proses Restore
             </button>
-          </article>
-
-          <article class="panel-card">
-            <div class="panel-icon" aria-hidden="true">⬆️</div>
-            <p class="section-kicker">IMPOR</p>
-            <h3>Gabungkan Backup</h3>
-            <p class="panel-desc">
-              Pilih file backup milik Guest atau anggota lain. Data baru akan ditambahkan tanpa menimpa data utama yang sudah ada.
-            </p>
-            <label for="restore-file-input" class="file-picker-label">📂 Pilih file backup (.json)</label>
-            <input type="file" id="restore-file-input" accept=".json,application/json" class="file-input" />
-            <p id="restore-file-name" class="selected-file-name">Belum ada file dipilih</p>
-            <button type="button" id="btn-restore-backup" class="btn-primary btn-full" disabled>
-              🔄 Periksa &amp; Gabungkan Data
-            </button>
-          </article>
+          </div>
         </div>
 
-        <div class="notice notice-warning" role="note">
-          <span class="notice-icon" aria-hidden="true">⚠️</span>
-          <p>Pastikan file backup berasal dari aplikasi Daftar Alamat. Data akun dan password tidak disertakan.</p>
-        </div>
-        <p id="backup-status" class="status-text" role="status" aria-live="polite"></p>
-
-        <section class="subsection" aria-labelledby="backup-rules-heading">
-          <h3 id="backup-rules-heading">📋 Aturan penggabungan</h3>
-          <ul class="plain-list">
-            <li>Nomor yang belum ada akan ditambahkan sebagai identitas baru.</li>
-            <li>Nomor yang sudah ada tidak membuat kartu duplikat.</li>
-            <li>Data utama yang lebih lama dipertahankan sesuai waktu pembuatan.</li>
-            <li>Detail pribadi anggota tidak ditimpa oleh detail pribadi dari backup orang lain.</li>
-          </ul>
-        </section>
+        <p id="backup-status" class="backup-status" role="status"></p>
       </section>
 
-      <!-- VIEW: KELOLA AKUN -->
-      <section id="view-users" class="view-section hidden" aria-labelledby="users-heading">
-        <div class="page-intro page-intro-actions">
+      <!-- USERS -->
+      <section id="view-users" class="view-section hidden">
+        <div class="section-header-row">
           <div>
-            <p class="section-kicker">WORKSPACE</p>
-            <h2 id="users-heading">👥 Kelola Akun</h2>
-            <p class="section-description">
-              Kelola anggota, peran, dan status aktif/beku akun workspace.
-            </p>
+            <h2>Kelola Akun</h2>
+            <p class="section-subtitle">Tambah atau perbarui akun.</p>
           </div>
-          <button type="button" id="btn-open-add-user" class="btn-primary">
-            + Tambah Akun
-          </button>
+          <div class="status-badges-row">
+            <span id="users-count" class="section-count">0 akun</span>
+            <button type="button" id="btn-open-add-user" class="btn-primary">+ Tambah Akun</button>
+          </div>
         </div>
-        <div class="list-section-heading">
-          <h3>Anggota workspace</h3>
-          <span id="users-count" class="muted-count">0 akun</span>
-        </div>
-        <div id="users-list" class="card-grid" aria-live="polite"></div>
+        <div id="users-list" class="address-list"></div>
       </section>
     </main>
 
-    <button type="button" id="btn-fab-add" class="fab" title="Tambah alamat baru" aria-label="Tambah alamat baru">
-      <span aria-hidden="true">+</span>
-    </button>
+    <button type="button" id="btn-fab-add" class="fab-add" aria-label="Tambah alamat baru">+</button>
   </div>
 
-  <!-- MODAL TAMBAH / EDIT ALAMAT -->
-  <div id="address-modal" class="modal-overlay hidden" role="presentation">
-    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <header class="modal-header">
-        <div>
-          <p class="section-kicker">DIREKTORI</p>
-          <h2 id="modal-title">📝 Tambah Alamat</h2>
-        </div>
-        <button type="button" id="btn-close-modal" class="btn-icon" aria-label="Tutup formulir">✕</button>
-      </header>
+  <!-- ================= MODAL TAMBAH / EDIT ALAMAT ================= -->
+  <div id="address-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">Tambah Alamat</h2>
+        <button type="button" id="btn-close-modal" class="icon-btn" aria-label="Tutup form">✕</button>
+      </div>
 
-      <form id="address-form">
+      <form id="address-form" class="modal-body">
         <input type="hidden" id="addr-id" />
 
-        <fieldset class="form-section" id="main-address-fields">
-          <legend>🏠 Identitas alamat bersama</legend>
-          <p class="form-section-description">Informasi utama sebagai referensi utama alamat.</p>
+        <div class="form-field">
+          <label for="addr-nama">Nama Pelanggan <span class="required-mark">*</span></label>
+          <input id="addr-nama" type="text" required placeholder="Contoh: Budi Santoso" />
+        </div>
 
+        <div class="form-field">
+          <label for="addr-phone">Nomor WhatsApp<span class="required-mark">*</span></label>
+          <input id="addr-phone" type="tel" required placeholder="081234567890" />
+        </div>
+
+        <div class="form-field">
+          <label for="addr-tag">Tag Daerah</label>
+          <input id="addr-tag" type="text" placeholder="Contoh: Gunung Sindur" />
+        </div>
+
+        <div class="form-field">
+          <label for="addr-full">Alamat Utama <span class="required-mark">*</span></label>
+          <textarea id="addr-full" required placeholder="Jalan, nomor rumah, RT/RW, patokan..."></textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="addr-maps">Link Google Maps <span class="optional-text">(opsional)</span></label>
+          <input id="addr-maps" type="url" placeholder="https://maps.google.com/..." />
+        </div>
+
+        <div class="form-section-box">
+          <h3 class="form-section-title">Catatan Pribadi</h3>
           <div class="form-field">
-            <label for="addr-nama">Nama lengkap <span class="required-mark">*</span></label>
-            <input type="text" id="addr-nama" name="nama" placeholder="Contoh: Agus Santoso" autocomplete="name" required />
+            <label for="addr-personal-full">Detail Alamat Pribadi</label>
+            <input id="addr-personal-full" type="text" placeholder="Patokan kurir pribadi..." />
           </div>
-
-          <div class="form-field">
-            <label for="addr-tag">Tag daerah</label>
-            <input type="text" id="addr-tag" name="tag_daerah" placeholder="Contoh: #Depok" />
-          </div>
-
-          <div class="form-field">
-            <label for="addr-phone">Nomor telepon / WhatsApp <span class="required-mark">*</span></label>
-            <input type="tel" id="addr-phone" name="no_telepon" placeholder="08xxxxxxxxxx atau +62xxxxxxxxxx" inputmode="tel" autocomplete="tel" required />
-            <small class="field-hint">Otomatis dinormalisasi ke format 62 untuk tautan WhatsApp.</small>
-          </div>
-
-          <div class="form-field">
-            <label for="addr-full">Alamat utama <span class="required-mark">*</span></label>
-            <textarea id="addr-full" name="alamat_utama" rows="3" placeholder="Alamat lengkap..." required></textarea>
-          </div>
-
-          <div class="form-field">
-            <label for="addr-maps">Link Google Maps</label>
-            <input type="url" id="addr-maps" name="link_maps" placeholder="https://maps.google.com/..." inputmode="url" />
-          </div>
-        </fieldset>
-
-        <fieldset class="form-section" id="personal-address-fields">
-          <legend>🗒️ Detail pribadi</legend>
-          <p class="form-section-description">Informasi tambahan khusus untuk akun ini.</p>
-
-          <div class="form-field">
-            <label for="addr-personal-full">Detail versi saya</label>
-            <textarea id="addr-personal-full" name="alamat_pribadi" rows="2" placeholder="Contoh: masuk gang samping toko, pagar biru…"></textarea>
-          </div>
-
-          <div class="form-field">
+          <div class="form-field" style="margin-bottom:0;">
             <label for="addr-personal-note">Catatan</label>
-            <textarea id="addr-personal-note" name="catatan_pribadi" rows="2" placeholder="Catatan kunjungan atau patokan tambahan…"></textarea>
+            <input id="addr-personal-note" type="text" placeholder="Contoh: Pagar biru, hubungi dulu" />
           </div>
-        </fieldset>
+        </div>
 
-        <p id="address-form-message" class="message-text" role="status" aria-live="polite"></p>
-        <footer class="modal-actions">
-          <button type="button" id="btn-cancel-modal" class="btn-secondary">Batal</button>
-          <button type="submit" id="btn-save-address" class="btn-primary">💾 Simpan</button>
-        </footer>
+        <p id="address-form-message" class="form-message" role="alert"></p>
+
+        <div class="modal-footer" style="padding-left:0;padding-right:0;padding-bottom:0;margin-top:14px;">
+          <button type="button" id="btn-cancel-modal" class="btn-ghost">Batal</button>
+          <button type="submit" class="btn-primary">Simpan Alamat</button>
+        </div>
       </form>
-    </section>
+    </div>
   </div>
 
-  <!-- MODAL DETAIL ALAMAT -->
-  <div id="address-detail-modal" class="modal-overlay hidden" role="presentation">
-    <section class="modal-card detail-modal-card" role="dialog" aria-modal="true" aria-labelledby="detail-name">
-      <header class="modal-header">
-        <div>
-          <p class="section-kicker">DETAIL KONTAK</p>
-          <h2 id="detail-name">Nama Kontak</h2>
-          <span id="detail-tag" class="tag-chip">Daerah</span>
-        </div>
-        <button type="button" id="btn-close-detail" class="btn-icon" aria-label="Tutup detail">✕</button>
-      </header>
+  <!-- ================= MODAL DETAIL ALAMAT ================= -->
+  <div id="address-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detail-name">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Detail Alamat</h2>
+        <button type="button" id="btn-close-detail" class="icon-btn" aria-label="Tutup detail">✕</button>
+      </div>
 
-      <div class="detail-content">
-        <section class="detail-group">
-          <h3>📞 Nomor telepon</h3>
-          <a id="detail-phone-link" class="detail-value detail-link" href="#" target="_blank" rel="noopener noreferrer">
-            <span id="detail-phone">628xxxxxxxxxx</span>
-            <span aria-hidden="true">↗</span>
+      <div class="modal-body">
+        <div class="detail-heading-row">
+          <h3 id="detail-name">-</h3>
+          <span id="detail-tag" class="tag-chip">-</span>
+        </div>
+
+        <div class="detail-block">
+          <span class="detail-label">WhatsApp</span>
+          <a id="detail-phone-link" class="detail-link" href="#" target="_blank" rel="noopener noreferrer">
+            <span id="detail-phone">-</span>
           </a>
-          <small>Klik nomor untuk membuka WhatsApp.</small>
-        </section>
+        </div>
 
-        <section class="detail-group">
-          <h3>🏠 Alamat utama</h3>
-          <p id="detail-main-address" class="detail-value">Belum ada alamat utama.</p>
-          <a id="detail-maps-link" class="detail-link hidden" href="#" target="_blank" rel="noopener noreferrer">🗺️ Buka di Google Maps ↗</a>
-        </section>
+        <div class="detail-block">
+          <span class="detail-label">Alamat Utama</span>
+          <div id="detail-main-address">-</div>
+          <a id="detail-maps-link" class="detail-link hidden" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;">
+            Buka di Google Maps ↗
+          </a>
+        </div>
 
-        <section class="detail-group">
-          <h3>🗒️ Detail pribadi saya</h3>
-          <p id="detail-personal-address" class="detail-value">Belum ada detail pribadi.</p>
+        <div class="detail-block">
+          <span class="detail-label">Catatan</span>
+          <div id="detail-personal-address">-</div>
           <p id="detail-personal-note" class="detail-note"></p>
-        </section>
+        </div>
 
-        <section class="detail-group detail-meta-group">
-          <p id="detail-created-at" class="detail-meta"></p>
-          <p id="detail-updated-at" class="detail-meta"></p>
-        </section>
+        <div class="detail-timestamps">
+          <span id="detail-created-at">Dibuat: -</span>
+          <span id="detail-updated-at">Diperbarui: -</span>
+        </div>
       </div>
 
-      <footer class="modal-actions detail-actions">
-        <button type="button" id="btn-detail-delete" class="btn-danger-outline">🗑️ Hapus</button>
-        <span class="modal-actions-spacer"></span>
-        <button type="button" id="btn-detail-edit" class="btn-primary">✏️ Edit data</button>
-      </footer>
-    </section>
-  </div>
-
-  <!-- MODAL KONFIRMASI HAPUS / BLOKIR -->
-  <div id="confirm-delete-modal" class="modal-overlay hidden" role="presentation">
-    <section class="modal-card modal-confirm" role="dialog" aria-modal="true" aria-labelledby="delete-heading">
-      <header class="modal-header">
-        <div>
-          <p class="section-kicker">KONFIRMASI</p>
-          <h2 id="delete-heading">🗑️ Blokir alamat</h2>
-        </div>
-        <button type="button" id="btn-close-delete" class="btn-icon" aria-label="Tutup konfirmasi">✕</button>
-      </header>
-      <p id="confirm-delete-text" class="panel-desc">
-        Pilih tindakan untuk alamat ini.
-      </p>
-      <div class="delete-options-stack">
-        <button type="button" id="btn-confirm-delete-personal" class="btn-secondary btn-full">
-          🙈 Arsipkan untuk saya
-        </button>
-        <button type="button" id="btn-confirm-delete-team" class="btn-warning-outline btn-full hidden">
-          🛡️ Blokir untuk tim
-        </button>
-        <button type="button" id="btn-confirm-delete-permanent" class="btn-danger-compact btn-full hidden">
-          ⚠️ Hapus permanen
-        </button>
+      <div class="modal-footer">
+        <button type="button" id="btn-detail-delete" class="btn-danger">Hapus / Blokir</button>
+        <button type="button" id="btn-detail-edit" class="btn-primary">Edit</button>
       </div>
-      <footer class="modal-actions">
-        <button type="button" id="btn-cancel-delete" class="btn-secondary btn-full">Batal</button>
-      </footer>
-    </section>
+    </div>
   </div>
 
-  <!-- MODAL KONFIRMASI RESTORE -->
-  <div id="restore-confirm-modal" class="modal-overlay hidden" role="presentation">
-    <section class="modal-card modal-confirm" role="dialog" aria-modal="true" aria-labelledby="restore-confirm-heading">
-      <header class="modal-header">
-        <div>
-          <p class="section-kicker">IMPOR DATA</p>
-          <h2 id="restore-confirm-heading">🔄 Gabungkan backup?</h2>
+  <!-- ================= MODAL KONFIRMASI HAPUS ================= -->
+  <div id="confirm-delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-text">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2>Konfirmasi</h2>
+        <button type="button" id="btn-close-delete" class="icon-btn" aria-label="Tutup konfirmasi">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-delete-text" style="margin:0 0 12px;">Pilih tindakan:</p>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button type="button" id="btn-confirm-delete-personal" class="btn-secondary full-width">
+            Arsipkan
+          </button>
+          <button type="button" id="btn-confirm-delete-team" class="btn-danger full-width hidden">
+            Blokir untuk Seluruh Tim
+          </button>
+          <button type="button" id="btn-confirm-delete-permanent" class="btn-danger full-width hidden">
+            Hapus Permanen dari Server
+          </button>
         </div>
-        <button type="button" id="btn-close-restore-confirm" class="btn-icon" aria-label="Tutup konfirmasi">✕</button>
-      </header>
-      <p id="restore-confirm-text" class="panel-desc">Data dari file akan diperiksa dan digabungkan ke penyimpanan lokal.</p>
-      <div id="restore-preview" class="restore-preview hidden"></div>
-      <footer class="modal-actions">
-        <button type="button" id="btn-cancel-restore" class="btn-secondary">Batal</button>
-        <button type="button" id="btn-confirm-restore" class="btn-primary">✅ Ya, Gabungkan</button>
-      </footer>
-    </section>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-delete" class="btn-ghost">Batal</button>
+      </div>
+    </div>
   </div>
 
-  <!-- MODAL TAMBAH / EDIT AKUN (ADMIN / KARYAWAN) -->
-  <div id="user-modal" class="modal-overlay hidden" role="presentation">
-    <section class="modal-card modal-confirm" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
-      <header class="modal-header">
-        <div>
-          <p class="section-kicker">WORKSPACE</p>
-          <h2 id="user-modal-title">👤 Tambah Akun</h2>
-        </div>
-        <button type="button" id="btn-close-user-modal" class="btn-icon" aria-label="Tutup formulir akun">✕</button>
-      </header>
+  <!-- ================= MODAL KONFIRMASI RESTORE ================= -->
+  <div id="restore-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2>Konfirmasi Restore</h2>
+        <button type="button" id="btn-close-restore-confirm" class="icon-btn" aria-label="Tutup konfirmasi restore">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="restore-preview" class="restore-preview hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-restore" class="btn-ghost">Batal</button>
+        <button type="button" id="btn-confirm-restore" class="btn-primary">Gabungkan Data</button>
+      </div>
+    </div>
+  </div>
 
-      <form id="user-form">
+  <!-- ================= MODAL TAMBAH / EDIT AKUN ================= -->
+  <div id="user-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="user-modal-title">Tambah Akun</h2>
+        <button type="button" id="btn-close-user-modal" class="icon-btn" aria-label="Tutup modal akun">✕</button>
+      </div>
+      <form id="user-form" class="modal-body">
         <input type="hidden" id="user-id" />
 
         <div class="form-field">
           <label for="user-username">Username <span class="required-mark">*</span></label>
-          <input
-            type="text"
-            id="user-username"
-            name="username"
-            placeholder="Contoh: budi_laundry"
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
-            required
-          />
-          <small class="field-hint">Minimal 3 karakter, otomatis dinormalisasi ke huruf kecil.</small>
+          <input id="user-username" type="text" required minlength="3" autocomplete="off" />
         </div>
 
         <div class="form-field">
-          <label for="user-role">Role <span class="required-mark">*</span></label>
-          <select id="user-role" name="role" required>
+          <label for="user-role">Role</label>
+          <select id="user-role">
             <option value="karyawan">Karyawan</option>
             <option value="admin">Admin</option>
           </select>
         </div>
 
-        <div class="form-field hidden" id="user-status-field">
+        <div id="user-status-field" class="form-field hidden">
           <label for="user-is-active">Status Akun</label>
-          <select id="user-is-active" name="is_active">
-            <option value="1">✅ Aktif</option>
-            <option value="0">🧊 Bekukan</option>
+          <select id="user-is-active">
+            <option value="1">Aktif</option>
+            <option value="0">Dibekukan</option>
           </select>
-          <small id="user-status-hint" class="field-hint">Akun yang dibekukan tidak dapat login sampai diaktifkan kembali.</small>
+          <small id="user-status-hint" class="field-hint"></small>
         </div>
 
         <div class="form-field">
-          <label for="user-password">Password <span id="user-password-required" class="required-mark">*</span></label>
-          <input
-            type="password"
-            id="user-password"
-            name="password"
-            placeholder="Minimal 4 karakter"
-            autocomplete="new-password"
-            required
-          />
-          <small id="user-password-hint" class="field-hint">Minimal 4 karakter.</small>
+          <label for="user-password">
+            Password <span id="user-password-required" class="required-mark">*</span>
+          </label>
+          <input id="user-password" type="password" minlength="4" autocomplete="new-password" />
+          <small id="user-password-hint" class="field-hint"></small>
         </div>
 
-        <p id="user-form-message" class="message-text" role="status" aria-live="polite"></p>
-        <footer class="modal-actions">
-          <button type="button" id="btn-cancel-user-modal" class="btn-secondary">Batal</button>
-          <button type="submit" id="btn-save-user" class="btn-primary">💾 Simpan Akun</button>
-        </footer>
+        <p id="user-form-message" class="form-message" role="alert"></p>
+
+        <div class="modal-footer" style="padding-left:0;padding-right:0;padding-bottom:0;margin-top:12px;">
+          <button type="button" id="btn-cancel-user-modal" class="btn-ghost">Batal</button>
+          <button type="submit" id="btn-save-user" class="btn-primary">Simpan</button>
+        </div>
       </form>
-    </section>
+    </div>
   </div>
+
   <script>
     window.DA_API_BASE = "https://alamat-laundry.vercel.app";
   </script>
