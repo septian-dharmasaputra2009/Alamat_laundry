@@ -100,6 +100,10 @@ def auth_required(roles=None):
             if not user:
                 return jsonify({"error": "Sesi tidak valid atau sudah berakhir."}), 401
 
+            ws_doc = db.workspaces.find_one({"id": user["workspace_id"]})
+            if ws_doc is not None and ws_doc.get("is_active", 1) in (0, False):
+                return jsonify({"error": "Workspace Anda sedang dibekukan oleh Superadmin.", "code": "ACCOUNT_FROZEN"}), 403
+
             if not user.get("is_active", 1):
                 return jsonify({"error": "Akun Anda sedang dibekukan oleh Admin.", "code": "ACCOUNT_FROZEN"}), 403
 
@@ -149,6 +153,10 @@ def auth_me():
 
 @app.post("/api/auth/register-admin")
 def register_admin():
+    db_check = get_db()
+    if not get_registration_setting(db_check):
+        return jsonify({"error": "Pendaftaran admin & workspace baru sedang ditutup oleh Superadmin."}), 403
+
     payload = request.get_json(silent=True) or {}
     username = (payload.get("username") or "").strip().lower()
     password = payload.get("password") or ""
@@ -212,6 +220,10 @@ def login():
     user = db.users.find_one({"username": username})
     if not user or not check_password_hash(user["password_hash"], password):
         return jsonify({"error": "Username atau password salah."}), 401
+
+    ws_doc = db.workspaces.find_one({"id": user["workspace_id"]})
+    if ws_doc is not None and ws_doc.get("is_active", 1) in (0, False):
+        return jsonify({"error": "Workspace Anda sedang dibekukan oleh Superadmin.", "code": "ACCOUNT_FROZEN"}), 403
 
     if not user.get("is_active", 1):
         return jsonify({"error": "Akun Anda sedang dibekukan oleh Admin.", "code": "ACCOUNT_FROZEN"}), 403
@@ -709,6 +721,673 @@ def merge_backup():
             "skipped_invalid": skipped_invalid,
         }
     )
+
+
+
+
+# ================= SUPERADMIN COLLECTIONS & SETTINGS =================
+SUPERADMIN_HTML = """<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Superadmin — Daftar Alamat</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .hidden { display: none !important; }
+    .auth-box { max-width: 420px; margin: 56px auto; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p.muted { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 5px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 14px; padding: 11px; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ghost { background: #eef2ff; color: var(--primary); }
+    .btn-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .btn-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #bbf7d0; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .btn-danger-solid { background: var(--danger); color: #fff; }
+    .err { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: .2s;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: .2s;
+    }
+    .switch input:checked + .slider { background: var(--ok); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .toolbar-right { display: flex; gap: 8px; align-items: center; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-frozen { background: var(--danger-bg); color: var(--danger); }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-card { max-width: 440px; width: 100%; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="auth-card" class="card auth-box">
+      <h1 id="auth-title">Superadmin</h1>
+      <p id="auth-desc" class="muted">Memeriksa status akun superadmin...</p>
+      <form id="auth-form">
+        <label for="sa-username">Username</label>
+        <input id="sa-username" required minlength="3" autocomplete="username" />
+        <label for="sa-password">Password</label>
+        <input id="sa-password" type="password" required minlength="6" autocomplete="current-password" />
+        <button id="sa-submit" class="btn-primary" type="submit">Masuk</button>
+        <div id="auth-err" class="err"></div>
+      </form>
+    </div>
+
+    <div id="dash-card" class="hidden">
+      <div class="card topbar">
+        <div>
+          <h1>Panel Superadmin</h1>
+          <p class="muted" id="sa-sub">Kelola workspace, admin pendaftar, dan akses pendaftaran.</p>
+        </div>
+        <div class="actions">
+          <div class="switch-row">
+            <span>Pendaftaran Admin &amp; Workspace</span>
+            <label class="switch">
+              <input type="checkbox" id="reg-switch" />
+              <span class="slider"></span>
+            </label>
+            <span id="reg-label">ON</span>
+          </div>
+          <button type="button" class="btn-ghost" id="btn-refresh">Refresh</button>
+          <button type="button" class="btn-danger" id="btn-logout">Keluar</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="card"><div class="muted">Total Workspace</div><div class="stat-val" id="c-ws">0</div></div>
+        <div class="card"><div class="muted">Total Akun</div><div class="stat-val" id="c-users">0</div></div>
+        <div class="card"><div class="muted">Total Alamat</div><div class="stat-val" id="c-addr">0</div></div>
+        <div class="card"><div class="muted">Dibekukan</div><div class="stat-val" id="c-frozen">0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <strong>Daftar Workspace</strong>
+          <div class="toolbar-right">
+            <label for="sort-select" style="margin:0;">Urutkan:</label>
+            <select id="sort-select" style="width:auto;">
+              <option value="most">Pemakaian Terbanyak</option>
+              <option value="least">Pemakaian Tersedikit</option>
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Workspace</th>
+                <th>Admin</th>
+                <th>Akun</th>
+                <th>Alamat</th>
+                <th>Status</th>
+                <th>Dibuat</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="ws-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+      <h2 style="margin:0 0 8px;font-size:18px;">Konfirmasi Hapus Permanen</h2>
+      <p class="muted" id="confirm-text">Yakin ingin menghapus workspace ini beserta seluruh data terkait?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="btn-cancel-del">Batal</button>
+        <button type="button" class="btn-danger-solid" id="btn-confirm-del">Ya, Hapus Semua</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "sa_token";
+    let token = localStorage.getItem(TOKEN_KEY) || "";
+    let needsRegister = false;
+    let pendingDelete = null;
+
+    const $ = id => document.getElementById(id);
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+          ...(opts.headers || {})
+        }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || "Gagal memproses permintaan.");
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "-";
+      try { return new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }); }
+      catch { return iso; }
+    }
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[c]));
+    }
+
+    async function checkStatus() {
+      const st = await api("/api/superadmin/status");
+      needsRegister = !st.initialized;
+      setRegUI(Boolean(st.allow_public_register));
+      if (!token) {
+        showAuth();
+        return;
+      }
+      try {
+        await loadOverview();
+        showDash();
+      } catch {
+        token = "";
+        localStorage.removeItem(TOKEN_KEY);
+        showAuth();
+      }
+    }
+
+    function showAuth() {
+      $("dash-card").classList.add("hidden");
+      $("auth-card").classList.remove("hidden");
+      $("auth-title").textContent = needsRegister ? "Daftar Superadmin (1x)" : "Login Superadmin";
+      $("auth-desc").textContent = needsRegister
+        ? "Belum ada akun superadmin. Setelah dibuat, pendaftaran superadmin akan terkunci permanen."
+        : "Masuk khusus pemilik aplikasi.";
+      $("sa-submit").textContent = needsRegister ? "Buat Akun Superadmin" : "Masuk";
+    }
+
+    function showDash() {
+      $("auth-card").classList.add("hidden");
+      $("dash-card").classList.remove("hidden");
+    }
+
+    function setRegUI(enabled) {
+      $("reg-switch").checked = enabled;
+      $("reg-label").textContent = enabled ? "ON" : "OFF";
+    }
+
+    async function loadOverview() {
+      const sort = $("sort-select").value || "most";
+      const data = await api("/api/superadmin/overview?sort=" + encodeURIComponent(sort));
+      setRegUI(Boolean(data.allow_public_register));
+      $("c-ws").textContent = data.counts.workspaces;
+      $("c-users").textContent = data.counts.users;
+      $("c-addr").textContent = data.counts.addresses;
+      $("c-frozen").textContent = data.counts.frozen_workspaces;
+
+      const rows = data.workspaces || [];
+      $("ws-tbody").innerHTML = rows.length ? rows.map(w => {
+        const frozen = !w.is_active;
+        const admins = (w.admins || []).join(", ") || "-";
+        return `<tr>
+          <td><strong>${esc(w.name)}</strong><br><span class="muted" style="font-size:11px;">${esc(w.id)}</span></td>
+          <td>${esc(admins)}</td>
+          <td>${w.user_count}</td>
+          <td>${w.address_count}</td>
+          <td><span class="badge ${frozen ? "badge-frozen" : "badge-ok"}">${frozen ? "Beku" : "Aktif"}</span></td>
+          <td>${esc(fmtDate(w.created_at))}</td>
+          <td>
+            <div class="actions">
+              <button type="button" class="${frozen ? "btn-ok" : "btn-warn"}" onclick="toggleFreeze('${esc(w.id)}', ${frozen ? "false" : "true"})">
+                ${frozen ? "Pulihkan" : "Bekukan"}
+              </button>
+              <button type="button" class="btn-danger" onclick="askDelete('${esc(w.id)}', '${esc(w.name)}')">Hapus</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="7" class="muted">Belum ada workspace.</td></tr>`;
+    }
+
+    async function toggleFreeze(wsId, freeze) {
+      await api(`/api/superadmin/workspaces/${encodeURIComponent(wsId)}/${freeze ? "freeze" : "unfreeze"}`, { method: "POST" });
+      await loadOverview();
+    }
+
+    function askDelete(wsId, name) {
+      pendingDelete = wsId;
+      $("confirm-text").textContent = `Hapus permanen workspace "${name}" (${wsId}) beserta seluruh akun, sesi, dan alamatnya?`;
+      $("confirm-modal").classList.remove("hidden");
+    }
+
+    $("btn-cancel-del").addEventListener("click", () => {
+      pendingDelete = null;
+      $("confirm-modal").classList.add("hidden");
+    });
+
+    $("btn-confirm-del").addEventListener("click", async () => {
+      if (!pendingDelete) return;
+      await api(`/api/superadmin/workspaces/${encodeURIComponent(pendingDelete)}`, { method: "DELETE" });
+      pendingDelete = null;
+      $("confirm-modal").classList.add("hidden");
+      await loadOverview();
+    });
+
+    $("auth-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      $("auth-err").textContent = "";
+      const username = $("sa-username").value.trim().toLowerCase();
+      const password = $("sa-password").value;
+      try {
+        const path = needsRegister ? "/api/superadmin/register" : "/api/superadmin/login";
+        const data = await api(path, { method: "POST", body: JSON.stringify({ username, password }) });
+        token = data.token;
+        localStorage.setItem(TOKEN_KEY, token);
+        await loadOverview();
+        showDash();
+      } catch (err) {
+        $("auth-err").textContent = err.message;
+      }
+    });
+
+    $("reg-switch").addEventListener("change", async e => {
+      const enabled = e.target.checked;
+      try {
+        const data = await api("/api/superadmin/settings/registration", {
+          method: "POST",
+          body: JSON.stringify({ allow_public_register: enabled })
+        });
+        setRegUI(Boolean(data.allow_public_register));
+      } catch (err) {
+        setRegUI(!enabled);
+        alert(err.message);
+      }
+    });
+
+    $("sort-select").addEventListener("change", loadOverview);
+    $("btn-refresh").addEventListener("click", loadOverview);
+    $("btn-logout").addEventListener("click", async () => {
+      try { await api("/api/superadmin/logout", { method: "POST" }); } catch {}
+      token = "";
+      localStorage.removeItem(TOKEN_KEY);
+      await checkStatus();
+    });
+
+    checkStatus().catch(err => {
+      $("auth-desc").textContent = "Gagal memuat status: " + err.message;
+    });
+  </script>
+</body>
+</html>
+"""
+
+
+def _ensure_superadmin_indexes(db):
+    db.superadmins.create_index([("username", ASCENDING)], unique=True)
+    db.superadmin_sessions.create_index([("token", ASCENDING)], unique=True)
+    db.app_settings.create_index([("key", ASCENDING)], unique=True)
+
+
+def get_registration_setting(db) -> bool:
+    _ensure_superadmin_indexes(db)
+    doc = db.app_settings.find_one({"key": "registration"})
+    if doc is None:
+        env_val = os.environ.get("ALLOW_PUBLIC_REGISTER", "true").strip().lower()
+        enabled = env_val not in {"0", "false", "no", "off"}
+        db.app_settings.update_one(
+            {"key": "registration"},
+            {"$set": {"key": "registration", "allow_public_register": enabled, "updated_at": now_iso()}},
+            upsert=True,
+        )
+        return enabled
+    return bool(doc.get("allow_public_register", True))
+
+
+def superadmin_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        header = request.headers.get("Authorization", "")
+        token = header.replace("Bearer ", "", 1).strip() if header.startswith("Bearer ") else ""
+        if not token:
+            return jsonify({"error": "Token superadmin diperlukan."}), 401
+        db = get_db()
+        _ensure_superadmin_indexes(db)
+        sess = db.superadmin_sessions.find_one({"token": token})
+        if not sess:
+            return jsonify({"error": "Sesi superadmin tidak valid."}), 401
+        sa = db.superadmins.find_one({"id": sess["superadmin_id"]})
+        if not sa:
+            return jsonify({"error": "Akun superadmin tidak ditemukan."}), 401
+        g.superadmin = {"id": sa["id"], "username": sa["username"], "token": token}
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+@app.get("/superadmin")
+def superadmin_page():
+    return SUPERADMIN_HTML, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
+@app.get("/api/superadmin/status")
+def superadmin_status():
+    db = get_db()
+    _ensure_superadmin_indexes(db)
+    initialized = db.superadmins.count_documents({}) > 0
+    return jsonify({
+        "initialized": initialized,
+        "allow_public_register": get_registration_setting(db),
+    })
+
+
+@app.post("/api/superadmin/register")
+def superadmin_register():
+    db = get_db()
+    _ensure_superadmin_indexes(db)
+    if db.superadmins.count_documents({}) > 0:
+        return jsonify({"error": "Akun superadmin sudah terdaftar dan terkunci permanen."}), 403
+
+    payload = request.get_json(silent=True) or {}
+    username = (payload.get("username") or "").strip().lower()
+    password = payload.get("password") or ""
+    if len(username) < 3 or len(password) < 6:
+        return jsonify({"error": "Username minimal 3 karakter dan password minimal 6 karakter."}), 400
+
+    sa_id = "sa-" + uuid.uuid4().hex[:12]
+    token = uuid.uuid4().hex
+    ts = now_iso()
+    db.superadmins.insert_one({
+        "id": sa_id,
+        "username": username,
+        "password_hash": generate_password_hash(password),
+        "created_at": ts,
+    })
+    db.superadmin_sessions.insert_one({
+        "token": token,
+        "superadmin_id": sa_id,
+        "created_at": ts,
+    })
+    return jsonify({"token": token, "user": {"id": sa_id, "username": username}}), 201
+
+
+@app.post("/api/superadmin/login")
+def superadmin_login():
+    payload = request.get_json(silent=True) or {}
+    username = (payload.get("username") or "").strip().lower()
+    password = payload.get("password") or ""
+    db = get_db()
+    _ensure_superadmin_indexes(db)
+    sa = db.superadmins.find_one({"username": username})
+    if not sa or not check_password_hash(sa["password_hash"], password):
+        return jsonify({"error": "Username atau password superadmin salah."}), 401
+    token = uuid.uuid4().hex
+    db.superadmin_sessions.insert_one({
+        "token": token,
+        "superadmin_id": sa["id"],
+        "created_at": now_iso(),
+    })
+    return jsonify({"token": token, "user": {"id": sa["id"], "username": sa["username"]}})
+
+
+@app.post("/api/superadmin/logout")
+@superadmin_required
+def superadmin_logout():
+    db = get_db()
+    db.superadmin_sessions.delete_one({"token": g.superadmin["token"]})
+    return jsonify({"ok": True})
+
+
+@app.post("/api/superadmin/settings/registration")
+@superadmin_required
+def superadmin_set_registration():
+    payload = request.get_json(silent=True) or {}
+    enabled = bool(payload.get("allow_public_register"))
+    db = get_db()
+    _ensure_superadmin_indexes(db)
+    db.app_settings.update_one(
+        {"key": "registration"},
+        {"$set": {"key": "registration", "allow_public_register": enabled, "updated_at": now_iso()}},
+        upsert=True,
+    )
+    return jsonify({"allow_public_register": enabled})
+
+
+@app.get("/api/superadmin/overview")
+@superadmin_required
+def superadmin_overview():
+    sort_mode = (request.args.get("sort") or "most").strip().lower()
+    db = get_db()
+    workspaces = list(db.workspaces.find({}, {"_id": 0}))
+    users = list(db.users.find({}, {"_id": 0, "id": 1, "workspace_id": 1, "username": 1, "role": 1, "is_active": 1}))
+    addresses = list(db.addresses.find({}, {"_id": 0, "id": 1, "workspace_id": 1}))
+
+    users_by_ws = {}
+    for u in users:
+        users_by_ws.setdefault(u["workspace_id"], []).append(u)
+
+    addr_count_by_ws = {}
+    for a in addresses:
+        ws = a.get("workspace_id")
+        addr_count_by_ws[ws] = addr_count_by_ws.get(ws, 0) + 1
+
+    items = []
+    frozen_count = 0
+    for w in workspaces:
+        ws_id = w["id"]
+        is_active = w.get("is_active", 1)
+        active_bool = is_active is not False and is_active != 0
+        if not active_bool:
+            frozen_count += 1
+        ws_users = users_by_ws.get(ws_id, [])
+        admins = [u["username"] for u in ws_users if u.get("role") == "admin"]
+        u_cnt = len(ws_users)
+        a_cnt = addr_count_by_ws.get(ws_id, 0)
+        items.append({
+            "id": ws_id,
+            "name": w.get("name") or ws_id,
+            "is_active": active_bool,
+            "frozen_at": w.get("frozen_at"),
+            "created_at": w.get("created_at") or "",
+            "admins": admins,
+            "user_count": u_cnt,
+            "address_count": a_cnt,
+            "usage_score": u_cnt + a_cnt,
+        })
+
+    if sort_mode == "least":
+        items.sort(key=lambda x: (x["usage_score"], x["address_count"], x["created_at"]))
+    elif sort_mode == "newest":
+        items.sort(key=lambda x: x["created_at"], reverse=True)
+    elif sort_mode == "oldest":
+        items.sort(key=lambda x: x["created_at"])
+    else:
+        items.sort(key=lambda x: (x["usage_score"], x["address_count"], x["created_at"]), reverse=True)
+
+    return jsonify({
+        "allow_public_register": get_registration_setting(db),
+        "counts": {
+            "workspaces": len(items),
+            "users": len(users),
+            "addresses": len(addresses),
+            "frozen_workspaces": frozen_count,
+        },
+        "workspaces": items,
+    })
+
+
+@app.post("/api/superadmin/workspaces/<ws_id>/freeze")
+@superadmin_required
+def superadmin_freeze_workspace(ws_id):
+    db = get_db()
+    ws = db.workspaces.find_one({"id": ws_id})
+    if not ws:
+        return jsonify({"error": "Workspace tidak ditemukan."}), 404
+    ts = now_iso()
+    db.workspaces.update_one({"id": ws_id}, {"$set": {"is_active": 0, "frozen_at": ts}})
+    db.users.update_many({"workspace_id": ws_id}, {"$set": {"is_active": 0}})
+    db.sessions.delete_many({"workspace_id": ws_id})
+    return jsonify({"ok": True, "workspace_id": ws_id, "is_active": False})
+
+
+@app.post("/api/superadmin/workspaces/<ws_id>/unfreeze")
+@superadmin_required
+def superadmin_unfreeze_workspace(ws_id):
+    db = get_db()
+    ws = db.workspaces.find_one({"id": ws_id})
+    if not ws:
+        return jsonify({"error": "Workspace tidak ditemukan."}), 404
+    db.workspaces.update_one({"id": ws_id}, {"$set": {"is_active": 1, "frozen_at": None}})
+    db.users.update_many({"workspace_id": ws_id}, {"$set": {"is_active": 1}})
+    return jsonify({"ok": True, "workspace_id": ws_id, "is_active": True})
+
+
+@app.delete("/api/superadmin/workspaces/<ws_id>")
+@superadmin_required
+def superadmin_delete_workspace(ws_id):
+    db = get_db()
+    ws = db.workspaces.find_one({"id": ws_id})
+    if not ws:
+        return jsonify({"error": "Workspace tidak ditemukan."}), 404
+    db.user_hidden_addresses.delete_many({"workspace_id": ws_id})
+    db.personal_details.delete_many({"workspace_id": ws_id})
+    db.addresses.delete_many({"workspace_id": ws_id})
+    db.sessions.delete_many({"workspace_id": ws_id})
+    db.users.delete_many({"workspace_id": ws_id})
+    db.workspaces.delete_one({"id": ws_id})
+    return jsonify({"deleted": True, "workspace_id": ws_id})
 
 
 if __name__ == "__main__":
