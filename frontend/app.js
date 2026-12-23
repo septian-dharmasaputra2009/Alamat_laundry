@@ -1621,7 +1621,7 @@
     $("btn-sort-address")?.addEventListener("click", () => {
       sortAsc = !sortAsc;
       $("sort-label").textContent = sortAsc ? "A–Z" : "Z–A";
-      $("search-hint").textContent = `Daftar alamat diurutkan berdasarkan nama (${sortAsc ? "A–Z" : "Z–A"}).`;
+      $("search-hint").textContent = `Daftar alamat.`;
       renderAddresses();
     });
 
