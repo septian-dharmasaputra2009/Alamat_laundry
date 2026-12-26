@@ -10,420 +10,538 @@
   <!-- ================= AUTH SCREEN ================= -->
   <section id="auth-screen" class="auth-screen">
     <div class="auth-card">
-      <div class="blueprint-kicker">SHEET 00 // ACCESS CONTROL</div>
-      <h1>Daftar Alamat</h1>
-      <p id="auth-subtitle" class="auth-subtitle">
-        Masuk ke workspace Admin atau Karyawan, atau langsung pakai mode Guest offline.
-      </p>
-
-      <div class="auth-mode-switch" role="group" aria-label="Mode autentikasi">
-        <button type="button" id="btn-auth-login" class="auth-mode-btn active" aria-pressed="true">
-          Masuk
-        </button>
-        <button type="button" id="btn-toggle-auth-mode" class="auth-mode-btn" aria-pressed="false">
-          Daftar Admin
-        </button>
+      <div class="auth-header">
+        <span class="brand-badge">Daftar Alamat</span>
+        <h1>Masuk ke Workspace</h1>
       </div>
 
-      <form id="auth-form">
-        <div id="auth-workspace-field" class="form-field hidden">
-          <label for="auth-workspace-name">Nama Workspace <span class="optional-text">(opsional)</span></label>
-          <input id="auth-workspace-name" type="text" placeholder="Contoh: Laundry Cabang Pusat" autocomplete="organization" />
-        </div>
+      <div class="auth-mode-switch" role="tablist" aria-label="Mode autentikasi">
+        <button type="button" id="btn-auth-login" class="auth-mode-btn active" aria-pressed="true">Masuk</button>
+        <button type="button" id="btn-toggle-auth-mode" class="auth-mode-btn" aria-pressed="false">Daftar Admin</button>
+      </div>
 
-        <div class="form-field">
+      <form id="auth-form" class="auth-form" novalidate>
+        <div class="form-group">
           <label for="auth-username">Username</label>
-          <input id="auth-username" type="text" required minlength="3" placeholder="contoh: admin_laundry" autocomplete="username" />
+          <input id="auth-username" type="text" autocomplete="username" placeholder="contoh: admin_toko" required />
         </div>
 
-        <div class="form-field">
+        <div class="form-group">
           <label for="auth-password">Password</label>
-          <input id="auth-password" type="password" required minlength="4" placeholder="Minimal 4 karakter" autocomplete="current-password" />
+          <div class="password-input-wrap">
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="Minimal 4 karakter" required />
+            <button type="button" class="password-toggle-btn" data-toggle-password="auth-password" aria-pressed="false" aria-label="Tampilkan password"></button>
+          </div>
         </div>
 
-        <button type="submit" id="auth-submit-btn" class="btn-primary full-width">
-          Masuk ke Aplikasi
-        </button>
+        <div id="auth-workspace-field" class="form-group hidden">
+          <label for="auth-workspace-name">Nama Workspace</label>
+          <input id="auth-workspace-name" type="text" placeholder="Contoh: Cabang Utama" />
+        </div>
+
         <p id="auth-message" class="form-message" role="alert"></p>
+        <button id="auth-submit-btn" type="submit" class="btn-primary">Masuk ke Aplikasi</button>
       </form>
 
       <div class="auth-divider"><span>atau</span></div>
 
-      <button type="button" id="btn-guest-login" class="btn-secondary full-width">
-        <span aria-hidden="true">□</span> Lanjut sebagai Guest
-      </button>
-      <p class="guest-caption">
-        Guest tidak memerlukan akun. Data disimpan di perangkat ini dan dapat dibagikan lewat file backup.
-      </p>
+      <button id="btn-guest-login" type="button" class="btn-secondary">Lanjut sebagai Guest (Offline)</button>
 
-      <div class="auth-connection-status">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span id="auth-connection-text">Memeriksa koneksi...</span>
+      <div class="auth-footer">
+        <span id="auth-connection-text">Mode lokal siap digunakan</span>
       </div>
     </div>
   </section>
 
   <!-- ================= APP SCREEN ================= -->
   <div id="app-screen" class="app-screen hidden">
-    <header class="topbar">
-      <div class="topbar-left">
-        <button type="button" id="btn-toggle-sidebar" class="icon-btn" aria-label="Buka menu navigasi">
-          ☰
-        </button>
-        <div class="topbar-title-wrap">
-          <h1 id="page-title" class="page-title">Daftar Alamat</h1>
-        </div>
-      </div>
-
-      <div class="topbar-right">
-        <div id="connection-pill" class="status-pill" aria-live="polite">
-          <span id="connection-status-text">Offline</span>
-        </div>
-      </div>
-    </header>
-
-    <div id="offline-banner" class="offline-banner hidden" role="status">
-      Mode offline aktif. Perubahan tetap tersimpan di perangkat dan akan disinkronkan saat online.
-    </div>
-
     <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
 
+    <!-- SIDEBAR -->
     <aside id="sidebar" class="sidebar" aria-label="Menu navigasi">
       <div class="sidebar-header">
         <div>
-          <div id="user-display" class="sidebar-user">Guest</div>
-          <span id="role-badge" class="role-badge">Guest</span>
+          <p class="sidebar-brand">Daftar Alamat</p>
+          <p id="sidebar-sync-text" class="sidebar-subtext">Tersimpan di perangkat</p>
         </div>
-        <button type="button" id="btn-close-sidebar" class="icon-btn" aria-label="Tutup menu">✕</button>
+        <button id="btn-close-sidebar" type="button" class="icon-btn" aria-label="Tutup menu">✕</button>
+      </div>
+
+      <div class="sidebar-user-card">
+        <strong id="user-display">@guest</strong>
+        <span id="role-badge" class="role-badge">Guest</span>
       </div>
 
       <nav class="sidebar-nav">
         <button type="button" class="nav-item active" data-view="home">Daftar Alamat</button>
         <button type="button" class="nav-item" data-view="blocked">Daftar Terblokir</button>
         <button type="button" class="nav-item" data-view="backup">Backup &amp; Restore</button>
-        <button type="button" id="nav-users" class="nav-item hidden" data-view="users">Kelola Akun</button>
+        <button id="nav-dashboard" type="button" class="nav-item hidden" data-view="dashboard">Dashboard Workspace</button>
       </nav>
 
       <div class="sidebar-footer">
-        <div id="sidebar-sync-text" class="sync-status">Tersimpan di perangkat</div>
-        <button type="button" id="btn-sync-now" class="btn-secondary full-width hidden">
-          <span id="sync-btn-label">🔄 Sinkronkan Data</span>
+        <button id="btn-sync-now" type="button" class="btn-secondary hidden">
+          <span id="sync-btn-label">Sinkronkan Data</span>
         </button>
-        <button type="button" id="btn-logout" class="btn-danger full-width">Keluar</button>
+        <button id="btn-logout" type="button" class="btn-danger-outline">Keluar</button>
+        <div class="sidebar-credit">Buatan Septian • V. 2.0.0</div>
       </div>
     </aside>
 
-    <main class="main-content">
-      <!-- HOME -->
-      <section id="view-home" class="view-section">
-        <div class="search-toolbar">
-          <div class="search-input-wrap">
-            <input id="search-input" type="search" placeholder="Cari nama, daerah, alamat, atau nomor WA..." aria-label="Cari alamat" />
-            <button type="button" id="btn-clear-search" class="clear-search-btn hidden" aria-label="Hapus pencarian">✕</button>
-          </div>
-          <button type="button" id="btn-sort-address" class="sort-btn" aria-label="Urutkan daftar alamat">
-            <span id="sort-label">A–Z</span>
-          </button>
+    <!-- MAIN CONTENT -->
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-sidebar" type="button" class="icon-btn" aria-label="Buka menu">☰</button>
+          <h1 id="page-title" class="page-title">Daftar Alamat</h1>
         </div>
-
-        <div class="list-meta-bar">
-          <span id="search-hint">Daftar alamat</span>
-          <span>ENTRI: <strong id="address-count">0</strong></span>
+        <div class="topbar-right">
+          <span id="connection-status-text" class="status-pill">Lokal</span>
         </div>
+      </header>
 
-        <div id="address-list" class="address-list" aria-live="polite"></div>
+      <div id="offline-banner" class="offline-banner hidden" role="status">
+        Anda sedang offline. Perubahan tetap disimpan di perangkat dan disinkronkan saat online.
+      </div>
 
-        <div id="address-empty-state" class="empty-state hidden">
-          <div class="empty-state-icon" aria-hidden="true">⌖</div>
-          <h3>Belum ada alamat tersimpan</h3>
-          <p>Tambahkan alamat pelanggan pertama Anda untuk memulai direktori.</p>
-          <button type="button" id="btn-empty-add" class="btn-primary">+</button>
-        </div>
-      </section>
+      <main class="content-container">
+        <!-- VIEW: HOME -->
+        <section id="view-home" class="view-section">
+          <div id="home-toolbar" class="toolbar sticky-toolbar">
+            <div class="search-box">
+              <input id="search-input" type="search" placeholder="Cari nama, nomor, kategori, daerah, alamat..." autocomplete="off" />
+              <button id="btn-clear-search" type="button" class="clear-search-btn hidden" aria-label="Hapus pencarian">✕</button>
+            </div>
 
-      <!-- BLOCKED -->
-      <section id="view-blocked" class="view-section hidden">
-        <div class="section-header-row">
-          <div>
-            <h2>Daftar Terblokir</h2>
-            <p class="section-subtitle">Kelola arsip dan blokir.</p>
-          </div>
-        </div>
+            <div class="toolbar-controls">
+              <div id="category-filter-wrap" class="filter-select-wrap">
+                <select id="category-filter" class="select-control" aria-label="Sort by kategori">
+                  <option value="semua">Semua Kategori</option>
+                </select>
+              </div>
 
-        <div class="blocked-section">
-          <div class="blocked-section-header">
-            <h3>Arsip</h3>
-            <span id="blocked-personal-count" class="section-count">0 alamat</span>
-          </div>
-          <div id="blocked-personal-list" class="address-list"></div>
-          <p id="blocked-personal-empty" class="hint-text hidden">Tidak ada alamat di arsip pribadi.</p>
-        </div>
-
-        <div id="blocked-team-section" class="blocked-section hidden">
-          <div class="blocked-section-header">
-            <h3>Blokir untuk semua</h3>
-            <span id="blocked-team-count" class="section-count">0 alamat</span>
-          </div>
-          <div id="blocked-team-list" class="address-list"></div>
-          <p id="blocked-team-empty" class="hint-text hidden">Tidak ada alamat yang diblokir tim.</p>
-        </div>
-      </section>
-
-      <!-- BACKUP -->
-      <section id="view-backup" class="view-section hidden">
-        <div class="section-header-row">
-          <div>
-            <h2>Backup &amp; Restore</h2>
-            <p class="section-subtitle">Ekspor JSON atau gabungkan data tanpa menghapus data yang sudah ada.</p>
-          </div>
-        </div>
-
-        <div class="backup-grid">
-          <div class="backup-card">
-            <h3>Ekspor Backup</h3>
-            <p>Unduh seluruh alamat workspace beserta catatan pribadi Anda dalam format JSON.</p>
-            <button type="button" id="btn-download-backup" class="btn-primary">Unduh Backup JSON</button>
+              <span class="counter-badge" aria-live="polite" title="Jumlah hasil pencarian / kategori">
+                <strong id="address-count">0</strong> hasil
+              </span>
+            </div>
           </div>
 
-          <div class="backup-card">
-            <h3>Restore &amp; Merge</h3>
-            <p>Gabungkan file backup JSON. Nomor telepon yang sama tidak akan ditimpa sembarangan.</p>
-            <label class="file-upload-label">
-              Pilih File JSON
-              <input type="file" id="restore-file-input" accept="application/json,.json" />
-            </label>
-            <span id="restore-file-name" class="file-name">Belum ada file dipilih</span>
-            <button type="button" id="btn-restore-backup" class="btn-secondary" disabled>
-              Proses Restore
-            </button>
-          </div>
-        </div>
+          <div id="address-list" class="address-list"></div>
 
-        <p id="backup-status" class="backup-status" role="status"></p>
-      </section>
-
-      <!-- USERS -->
-      <section id="view-users" class="view-section hidden">
-        <div class="section-header-row">
-          <div>
-            <h2>Kelola Akun</h2>
-            <p class="section-subtitle">Tambah atau perbarui akun.</p>
+          <div id="address-empty-state" class="empty-state hidden">
+            <h3>Belum ada alamat</h3>
+            <button id="btn-empty-add" type="button" class="btn-primary">Tambah Alamat</button>
           </div>
-          <div class="status-badges-row">
-            <span id="users-count" class="section-count">0 akun</span>
-            <button type="button" id="btn-open-add-user" class="btn-primary">+ Tambah Akun</button>
-          </div>
-        </div>
-        <div id="users-list" class="address-list"></div>
-      </section>
-    </main>
+        </section>
 
-    <button type="button" id="btn-fab-add" class="fab-add" aria-label="Tambah alamat baru">+</button>
+        <!-- VIEW: BLOCKED -->
+        <section id="view-blocked" class="view-section hidden">
+          <div class="section-block">
+            <div class="section-heading">
+              <h2>Diblokir Pribadi</h2>
+              <span id="blocked-personal-count" class="tag-chip">0 alamat</span>
+            </div>
+            <div id="blocked-personal-list" class="address-list"></div>
+            <p id="blocked-personal-empty" class="hint-text hidden">Tidak ada alamat yang disembunyikan secara pribadi.</p>
+          </div>
+
+          <div id="blocked-team-section" class="section-block hidden">
+            <div class="section-heading">
+              <h2>Diblokir Tim (Admin)</h2>
+              <span id="blocked-team-count" class="tag-chip">0 alamat</span>
+            </div>
+            <div id="blocked-team-list" class="address-list"></div>
+            <p id="blocked-team-empty" class="hint-text hidden">Tidak ada alamat yang diblokir untuk tim.</p>
+          </div>
+        </section>
+
+        <!-- VIEW: BACKUP & RESTORE -->
+        <section id="view-backup" class="view-section hidden">
+          <div class="panel-card">
+            <h2>Backup Data</h2>
+            <p class="hint-text">Unduh salinan JSON alamat dan catatan pribadi Anda.</p>
+            <button id="btn-download-backup" type="button" class="btn-primary">Unduh Backup JSON</button>
+          </div>
+
+          <div class="panel-card">
+            <h2>Restore Data</h2>
+            <p class="hint-text">Pilih file backup JSON (maksimal 15 MB). Duplikat nomor telepon akan dilewati.</p>
+            <div class="file-picker-row">
+              <label for="restore-file-input" class="btn-secondary file-label">Pilih File JSON</label>
+              <input id="restore-file-input" type="file" accept="application/json,.json" class="hidden" />
+              <span id="restore-file-name" class="hint-text">Belum ada file dipilih</span>
+            </div>
+            <button id="btn-restore-backup" type="button" class="btn-primary" disabled>Merge &amp; Restore</button>
+          </div>
+
+          <p id="backup-status" class="form-message" role="status"></p>
+        </section>
+
+        <!-- VIEW: DASHBOARD WORKSPACE (ADMIN) -->
+        <section id="view-dashboard" class="view-section hidden">
+          <!-- Ringkasan Workspace (Sejajar & Rata Tengah) -->
+          <div class="summary-grid" aria-label="Ringkasan workspace">
+            <article class="summary-card summary-card-center">
+              <span class="summary-label">Ringkasan Akun</span>
+              <strong id="dash-users-total" class="summary-value">0</strong>
+              <div class="summary-meta summary-meta-center">
+                <span class="status-chip status-chip-active">Aktif: <strong id="dash-users-active">0</strong></span>
+                <span class="status-chip status-chip-frozen">Beku: <strong id="dash-users-frozen">0</strong></span>
+              </div>
+            </article>
+
+            <article class="summary-card summary-card-center">
+              <span class="summary-label">Ringkasan Alamat</span>
+              <strong id="dash-addresses-total" class="summary-value">0</strong>
+              <div class="summary-meta summary-meta-center">
+                <span class="status-chip status-chip-active">Aktif: <strong id="dash-addresses-active">0</strong></span>
+                <span class="status-chip status-chip-frozen">Blokir Tim: <strong id="dash-addresses-blocked">0</strong></span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Accordion: Kelola Akun & Kelola Kategori -->
+          <div class="accordion-stack">
+            <!-- ACCORDION: KELOLA AKUN -->
+            <div id="accordion-users" class="accordion-item">
+              <button
+                type="button"
+                class="accordion-summary"
+                data-accordion-toggle="users"
+                aria-expanded="false"
+                aria-controls="accordion-users-body"
+              >
+                <div class="accordion-title-group">
+                  <span class="accordion-title">Kelola Akun</span>
+                </div>
+                <div class="accordion-right">
+                  <span id="users-count" class="tag-chip">0 akun</span>
+                  <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </div>
+              </button>
+
+              <div id="accordion-users-body" class="accordion-body">
+                <div class="accordion-toolbar">
+                  <button id="btn-open-add-user" type="button" class="btn-primary btn-sm">+ Tambah Akun</button>
+                </div>
+                <p id="users-action-message" class="form-message" role="status"></p>
+                <div id="users-list" class="address-list"></div>
+              </div>
+            </div>
+
+            <!-- ACCORDION: KELOLA KATEGORI -->
+            <div id="accordion-categories" class="accordion-item">
+              <button
+                type="button"
+                class="accordion-summary"
+                data-accordion-toggle="categories"
+                aria-expanded="false"
+                aria-controls="accordion-categories-body"
+              >
+                <div class="accordion-title-group">
+                  <span class="accordion-title">Kelola Kategori</span>
+                </div>
+                <div class="accordion-right">
+                  <span id="categories-count" class="tag-chip">0 kategori</span>
+                  <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </div>
+              </button>
+
+              <div id="accordion-categories-body" class="accordion-body">
+                <form id="category-add-form" class="inline-input-row category-add-form" novalidate>
+                  <input id="dash-new-category-input" type="text" maxlength="80" placeholder="Nama kategori baru..." />
+                  <button id="btn-dash-add-category" type="submit" class="btn-primary btn-sm">+ Tambah</button>
+                </form>
+                <p id="category-form-message" class="form-message" role="status"></p>
+                <div id="categories-list" class="category-manage-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOG AKTIVITAS -->
+          <div class="section-block dashboard-logs-block">
+            <div class="section-heading">
+              <div>
+                <h2>Log Aktivitas</h2>
+              </div>
+              <span id="logs-count" class="tag-chip">0 log</span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Pengguna</th>
+                    <th>Aksi</th>
+                    <th>Detail</th>
+                  </tr>
+                </thead>
+                <tbody id="activity-logs-tbody">
+                  <tr><td colspan="4" class="hint-text">Memuat log...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="logs-pagination" class="pagination-bar" aria-label="Navigasi halaman log aktivitas">
+              <span id="logs-pagination-info" class="hint-text pagination-info">Menampilkan 0–0 dari 0 log</span>
+              <div class="pagination-controls">
+                <button id="btn-logs-prev" type="button" class="btn-secondary btn-sm" disabled>Sebelumnya</button>
+                <span id="logs-page-indicator" class="pagination-page">Hal. 1 / 1</span>
+                <button id="btn-logs-next" type="button" class="btn-secondary btn-sm" disabled>Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <button id="btn-fab-add" type="button" class="fab-btn" aria-label="Tambah alamat">+</button>
+    </div>
   </div>
 
-  <!-- ================= MODAL TAMBAH / EDIT ALAMAT ================= -->
+  <!-- ================= MODAL: ADD / EDIT ADDRESS ================= -->
   <div id="address-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="modal-title">Tambah Alamat</h2>
-        <button type="button" id="btn-close-modal" class="icon-btn" aria-label="Tutup form">✕</button>
+        <button id="btn-close-modal" type="button" class="icon-btn" aria-label="Tutup">✕</button>
       </div>
 
-      <form id="address-form" class="modal-body">
-        <input type="hidden" id="addr-id" />
+      <form id="address-form" class="modal-form" novalidate>
+        <input id="addr-id" type="hidden" />
 
-        <div class="form-field">
-          <label for="addr-nama">Nama Pelanggan <span class="required-mark">*</span></label>
-          <input id="addr-nama" type="text" required placeholder="Contoh: Budi Santoso" />
+        <div class="form-group">
+          <label for="addr-nama">Nama *</label>
+          <input id="addr-nama" type="text" required placeholder="Nama pelanggan / kontak" />
         </div>
 
-        <div class="form-field">
-          <label for="addr-phone">Nomor WhatsApp<span class="required-mark">*</span></label>
-          <input id="addr-phone" type="tel" required placeholder="081234567890" />
+        <div class="form-group">
+          <label for="addr-phone">Nomor Telepon / WhatsApp *</label>
+          <input id="addr-phone" type="tel" required placeholder="0812xxxx atau 62812xxxx" />
         </div>
 
-        <div class="form-field">
-          <label for="addr-tag">Tag Daerah</label>
-          <input id="addr-tag" type="text" placeholder="Contoh: Gunung Sindur" />
+        <div id="addr-meta-row" class="form-row-2">
+          <div id="addr-category-group" class="form-group">
+            <label for="addr-category-select">Kategori</label>
+            <select id="addr-category-select" class="select-control">
+              <option value="uncategory">uncategory</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="addr-tag">Tag Daerah</label>
+            <input id="addr-tag" type="text" placeholder="Contoh: Gunung Sindur" />
+          </div>
         </div>
 
-        <div class="form-field">
-          <label for="addr-full">Alamat Utama <span class="required-mark">*</span></label>
-          <textarea id="addr-full" required placeholder="Jalan, nomor rumah, RT/RW, patokan..."></textarea>
+        <div class="form-group">
+          <label for="addr-full">Alamat Utama *</label>
+          <textarea id="addr-full" rows="3" required placeholder="Jalan, nomor rumah, RT/RW, kecamatan"></textarea>
         </div>
 
-        <div class="form-field">
-          <label for="addr-maps">Link Google Maps <span class="optional-text">(opsional)</span></label>
+        <div class="form-group">
+          <label for="addr-maps">Link Google Maps</label>
           <input id="addr-maps" type="url" placeholder="https://maps.google.com/..." />
         </div>
 
-        <div class="form-section-box">
-          <h3 class="form-section-title">Catatan Pribadi</h3>
-          <div class="form-field">
+        <fieldset class="fieldset-box">
+          <legend>Catatan Pribadi</legend>
+          <div class="form-group">
             <label for="addr-personal-full">Detail Alamat Pribadi</label>
-            <input id="addr-personal-full" type="text" placeholder="Patokan kurir pribadi..." />
+            <input id="addr-personal-full" type="text" placeholder="Patokan khusus Anda" />
           </div>
-          <div class="form-field" style="margin-bottom:0;">
+          <div class="form-group">
             <label for="addr-personal-note">Catatan</label>
-            <input id="addr-personal-note" type="text" placeholder="Contoh: Pagar biru, hubungi dulu" />
+            <input id="addr-personal-note" type="text" placeholder="Catatan tambahan" />
           </div>
-        </div>
+        </fieldset>
 
         <p id="address-form-message" class="form-message" role="alert"></p>
 
-        <div class="modal-footer" style="padding-left:0;padding-right:0;padding-bottom:0;margin-top:14px;">
-          <button type="button" id="btn-cancel-modal" class="btn-ghost">Batal</button>
-          <button type="submit" class="btn-primary">Simpan Alamat</button>
+        <div class="modal-actions">
+          <button id="btn-cancel-modal" type="button" class="btn-secondary">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ================= MODAL DETAIL ALAMAT ================= -->
+  <!-- ================= MODAL: DETAIL ADDRESS ================= -->
   <div id="address-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detail-name">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Detail Alamat</h2>
-        <button type="button" id="btn-close-detail" class="icon-btn" aria-label="Tutup detail">✕</button>
+        <div>
+          <h2 id="detail-name">Detail Alamat</h2>
+          <p id="detail-tag" class="hint-text"></p>
+        </div>
+        <button id="btn-close-detail" type="button" class="icon-btn" aria-label="Tutup">✕</button>
       </div>
 
-      <div class="modal-body">
-        <div class="detail-heading-row">
-          <h3 id="detail-name">-</h3>
-          <span id="detail-tag" class="tag-chip">-</span>
-        </div>
-
-        <div class="detail-block">
+      <div class="detail-body">
+        <div class="detail-row">
           <span class="detail-label">WhatsApp</span>
-          <a id="detail-phone-link" class="detail-link" href="#" target="_blank" rel="noopener noreferrer">
-            <span id="detail-phone">-</span>
+          <a id="detail-phone-link" href="#" target="_blank" rel="noopener noreferrer" class="link-accent">
+            <strong id="detail-phone">-</strong>
           </a>
         </div>
 
-        <div class="detail-block">
+        <div class="detail-row">
           <span class="detail-label">Alamat Utama</span>
-          <div id="detail-main-address">-</div>
-          <a id="detail-maps-link" class="detail-link hidden" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;">
-            Buka di Google Maps ↗
-          </a>
+          <p id="detail-main-address">-</p>
+          <a id="detail-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="link-accent hidden">Buka di Google Maps</a>
         </div>
 
-        <div class="detail-block">
-          <span class="detail-label">Catatan</span>
-          <div id="detail-personal-address">-</div>
-          <p id="detail-personal-note" class="detail-note"></p>
+        <div id="detail-personal-section" class="detail-row">
+          <span class="detail-label">Catatan Pribadi</span>
+          <p id="detail-personal-address" class="hidden"></p>
+          <p id="detail-personal-note" class="hint-text hidden"></p>
         </div>
 
-        <div class="detail-timestamps">
+        <div class="detail-meta">
           <span id="detail-created-at">Dibuat: -</span>
           <span id="detail-updated-at">Diperbarui: -</span>
         </div>
       </div>
 
-      <div class="modal-footer">
-        <button type="button" id="btn-detail-delete" class="btn-danger">Hapus / Blokir</button>
-        <button type="button" id="btn-detail-edit" class="btn-primary">Edit</button>
+      <div class="modal-actions">
+        <button id="btn-detail-delete" type="button" class="btn-danger-outline">Hapus / Blokir</button>
+        <button id="btn-detail-edit" type="button" class="btn-primary">Edit</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= MODAL KONFIRMASI HAPUS ================= -->
-  <div id="confirm-delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-text">
-    <div class="modal-card modal-card-sm">
+  <!-- ================= MODAL: DELETE OPTIONS ================= -->
+  <div id="confirm-delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+    <div class="modal-card modal-sm">
       <div class="modal-header">
-        <h2>Konfirmasi</h2>
-        <button type="button" id="btn-close-delete" class="icon-btn" aria-label="Tutup konfirmasi">✕</button>
+        <h2 id="confirm-delete-title">Hapus / Blokir Alamat</h2>
+        <button id="btn-close-delete" type="button" class="icon-btn" aria-label="Tutup">✕</button>
       </div>
-      <div class="modal-body">
-        <p id="confirm-delete-text" style="margin:0 0 12px;">Pilih tindakan:</p>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <button type="button" id="btn-confirm-delete-personal" class="btn-secondary full-width">
-            Arsipkan
-          </button>
-          <button type="button" id="btn-confirm-delete-team" class="btn-danger full-width hidden">
-            Blokir untuk Seluruh Tim
-          </button>
-          <button type="button" id="btn-confirm-delete-permanent" class="btn-danger full-width hidden">
-            Hapus Permanen dari Server
-          </button>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="btn-cancel-delete" class="btn-ghost">Batal</button>
+      <p id="confirm-delete-text" class="hint-text"></p>
+      <div class="modal-stack-actions">
+        <button id="btn-confirm-delete-personal" type="button" class="btn-secondary">Sembunyikan untuk Saya</button>
+        <button id="btn-confirm-delete-team" type="button" class="btn-danger-outline hidden">Blokir untuk Tim</button>
+        <button id="btn-confirm-delete-permanent" type="button" class="btn-danger hidden">Hapus Permanen</button>
+        <button id="btn-cancel-delete" type="button" class="btn-secondary">Batal</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= MODAL KONFIRMASI RESTORE ================= -->
-  <div id="restore-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card modal-card-sm">
-      <div class="modal-header">
-        <h2>Konfirmasi Restore</h2>
-        <button type="button" id="btn-close-restore-confirm" class="icon-btn" aria-label="Tutup konfirmasi restore">✕</button>
-      </div>
-      <div class="modal-body">
-        <div id="restore-preview" class="restore-preview hidden"></div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="btn-cancel-restore" class="btn-ghost">Batal</button>
-        <button type="button" id="btn-confirm-restore" class="btn-primary">Gabungkan Data</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= MODAL TAMBAH / EDIT AKUN ================= -->
+  <!-- ================= MODAL: USER (ADMIN) ================= -->
   <div id="user-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
-    <div class="modal-card modal-card-sm">
+    <div class="modal-card modal-sm">
       <div class="modal-header">
         <h2 id="user-modal-title">Tambah Akun</h2>
-        <button type="button" id="btn-close-user-modal" class="icon-btn" aria-label="Tutup modal akun">✕</button>
+        <button id="btn-close-user-modal" type="button" class="icon-btn" aria-label="Tutup">✕</button>
       </div>
-      <form id="user-form" class="modal-body">
-        <input type="hidden" id="user-id" />
 
-        <div class="form-field">
-          <label for="user-username">Username <span class="required-mark">*</span></label>
-          <input id="user-username" type="text" required minlength="3" autocomplete="off" />
+      <form id="user-form" class="modal-form" novalidate>
+        <input id="user-id" type="hidden" />
+
+        <div class="form-group">
+          <label for="user-username">Username *</label>
+          <input id="user-username" type="text" required placeholder="karyawan_1" />
         </div>
 
-        <div class="form-field">
+        <div class="form-group">
           <label for="user-role">Role</label>
-          <select id="user-role">
+          <select id="user-role" class="select-control">
             <option value="karyawan">Karyawan</option>
             <option value="admin">Admin</option>
           </select>
         </div>
 
-        <div id="user-status-field" class="form-field hidden">
+        <div id="user-status-field" class="form-group hidden">
           <label for="user-is-active">Status Akun</label>
-          <select id="user-is-active">
+          <select id="user-is-active" class="select-control">
             <option value="1">Aktif</option>
-            <option value="0">Dibekukan</option>
+            <option value="0">Beku</option>
           </select>
-          <small id="user-status-hint" class="field-hint"></small>
         </div>
 
-        <div class="form-field">
+        <div class="form-group">
           <label for="user-password">
-            Password <span id="user-password-required" class="required-mark">*</span>
+            Password <span id="user-password-required">*</span>
           </label>
-          <input id="user-password" type="password" minlength="4" autocomplete="new-password" />
-          <small id="user-password-hint" class="field-hint"></small>
+          <div class="password-input-wrap">
+            <input id="user-password" type="password" placeholder="Kosongkan jika tidak diubah" />
+            <button type="button" class="password-toggle-btn" data-toggle-password="user-password" aria-pressed="false" aria-label="Tampilkan password"></button>
+          </div>
         </div>
 
         <p id="user-form-message" class="form-message" role="alert"></p>
 
-        <div class="modal-footer" style="padding-left:0;padding-right:0;padding-bottom:0;margin-top:12px;">
-          <button type="button" id="btn-cancel-user-modal" class="btn-ghost">Batal</button>
-          <button type="submit" id="btn-save-user" class="btn-primary">Simpan</button>
+        <div class="modal-actions">
+          <button id="btn-cancel-user-modal" type="button" class="btn-secondary">Batal</button>
+          <button type="submit" class="btn-primary">Simpan Akun</button>
         </div>
       </form>
     </div>
   </div>
 
-  <script>
+  <!-- ================= MODAL: EDIT CATEGORY (ADMIN) ================= -->
+  <div id="category-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="category-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="category-modal-title">Ubah Nama Kategori</h2>
+        <button id="btn-close-category-modal" type="button" class="icon-btn" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="category-edit-form" class="modal-form" novalidate>
+        <input id="category-edit-id" type="hidden" />
+        <input id="category-edit-old-name" type="hidden" />
+
+        <div class="form-group">
+          <label for="category-edit-name">Nama Kategori Baru *</label>
+          <input id="category-edit-name" type="text" maxlength="80" required placeholder="Contoh: Mitra" />
+        </div>
+
+        <p id="category-edit-message" class="form-message" role="alert"></p>
+
+        <div class="modal-actions">
+          <button id="btn-cancel-category-modal" type="button" class="btn-secondary">Batal</button>
+          <button type="submit" class="btn-primary">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: RESTORE CONFIRM ================= -->
+  <div id="restore-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="restore-confirm-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="restore-confirm-title">Konfirmasi Restore</h2>
+        <button id="btn-close-restore-confirm" type="button" class="icon-btn" aria-label="Tutup">✕</button>
+      </div>
+      <p id="restore-preview" class="hint-text hidden"></p>
+      <div class="modal-actions">
+        <button id="btn-cancel-restore" type="button" class="btn-secondary">Batal</button>
+        <button id="btn-confirm-restore" type="button" class="btn-primary">Lanjutkan Merge</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: GENERIC CONFIRM (UBAH / HAPUS) ================= -->
+  <div id="confirm-dialog-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-dialog-title">Konfirmasi</h2>
+        <button id="btn-close-confirm-dialog" type="button" class="icon-btn" aria-label="Tutup">✕</button>
+      </div>
+      <p id="confirm-dialog-text" class="hint-text"></p>
+      <div class="modal-actions">
+        <button id="btn-cancel-dialog-ok" type="button" class="btn-secondary">Batal</button>
+        <button id="btn-confirm-dialog-ok" type="button" class="btn-danger">Hapus</button>
+      </div>
+    </div>
+  </div>
+   <script>
     window.DA_API_BASE = "https://alamat-laundry.vercel.app";
   </script>
-  <script src="app.js" defer></script>
+  <script src="app.js"></script>
 </body>
 </html>
